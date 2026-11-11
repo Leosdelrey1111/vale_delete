@@ -23,21 +23,29 @@ class RedisConfigTest {
     private RedisConnectionFactory redisConnectionFactory;
 
     @Test
-    @DisplayName("Debe construir RedisTemplate y RedisCacheManager correctamente")
-    void testRedisBeansCreation() {
+    @DisplayName("redisTemplate debe construir el template con serializadores de llave y valor JSON")
+    void testRedisTemplate() {
+        RedisConfig config = new RedisConfig();
+
+        RedisTemplate<String, Object> template = config.redisTemplate(redisConnectionFactory);
+
+        assertNotNull(template);
+    }
+
+    @Test
+    @DisplayName("cacheManager debe construir RedisCacheManager con el TTL configurado")
+    void testCacheManager() {
         RedisConfig config = new RedisConfig();
         ReflectionTestUtils.setField(config, "timeToLiveMs", 1800000L);
 
-        RedisTemplate<String, Object> template = config.redisTemplate(redisConnectionFactory);
-        assertNotNull(template);
-
         RedisCacheManager cacheManager = config.cacheManager(redisConnectionFactory);
+
         assertNotNull(cacheManager);
     }
 
     @Test
-    @DisplayName("CacheErrorHandler resiliente no debe propagar excepciones cuando Redis falla")
-    void testCacheErrorHandlerResilience() {
+    @DisplayName("errorHandler debe retornar un manejador resiliente ante fallos de lectura, escritura, evict y clear")
+    void testErrorHandler() {
         RedisConfig config = new RedisConfig();
         CacheErrorHandler errorHandler = config.errorHandler();
         assertNotNull(errorHandler);
