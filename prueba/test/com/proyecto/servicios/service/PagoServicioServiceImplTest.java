@@ -517,8 +517,8 @@ class PagoServicioServiceImplTest {
     }
 
     @Test
-    @DisplayName("Conciliación confirmada por proveedor y consulta de estado actual")
-    void testConciliarConfirmadaYConsultarEstado() {
+    @DisplayName("conciliarTransaccion debe confirmar como EXITOSA cuando confirmadaPorProveedor es true")
+    void testConciliarTransaccion_ConfirmadaPorProveedor() {
         PagoServicioEntity txPendiente = PagoServicioEntity.builder()
                 .id(603)
                 .numeroCuenta("0019547596")
@@ -540,26 +540,68 @@ class PagoServicioServiceImplTest {
                 .build();
 
         PagoServicioResponse conciliada = pagoServicioService.conciliarTransaccion(603, reqConfirmada);
+
         assertTrue(conciliada.getExitoso());
         assertEquals("EXITOSA", conciliada.getEstatusTransaccion());
         assertEquals("GP-FINAL-603", conciliada.getFolioTransaccion());
-
-        PagoServicioResponse consultada = pagoServicioService.consultarEstadoTransaccion(603);
-        assertEquals("EXITOSA", consultada.getEstatusTransaccion());
-
-        assertThrows(ClienteBusinessException.class,
-                () -> pagoServicioService.conciliarTransaccion(603, reqConfirmada));
-
-        when(pagoServicioRepository.findById(999)).thenReturn(Optional.empty());
-        assertThrows(ClienteBusinessException.class,
-                () -> pagoServicioService.consultarEstadoTransaccion(999));
     }
 
     @Test
-    @DisplayName("Validaciones previas de entrada, catálogo, token fallback, saldo y duplicidad reciente")
-    void testValidacionesEntradaTokenSaldoYDuplicidad() {
-        assertThrows(IllegalArgumentException.class, () -> pagoServicioService.procesarPagoServicio(null));
+    @DisplayName("conciliarTransaccion debe rechazar transacción que no está pendiente ni en proceso")
+    void testConciliarTransaccion_EstadoNoConciliable() {
+        PagoServicioEntity txExitosa = PagoServicioEntity.builder()
+                .id(604)
+                .numeroCuenta("0019547596")
+                .precio(new BigDecimal("350.00"))
+                .estatusTransaccion("EXITOSA")
+                .build();
+        when(pagoServicioRepository.findByIdWithLock(604)).thenReturn(Optional.of(txExitosa));
 
+        ConciliacionRequest req = ConciliacionRequest.builder()
+                .confirmadaPorProveedor(true)
+                .folioProveedor("GP-FINAL-604")
+                .build();
+
+        assertThrows(ClienteBusinessException.class, () -> pagoServicioService.conciliarTransaccion(604, req));
+    }
+
+    @Test
+    @DisplayName("consultarEstadoTransaccion debe retornar el detalle cuando la transacción existe")
+    void testConsultarEstadoTransaccion_Exito() {
+        PagoServicioEntity txExistente = PagoServicioEntity.builder()
+                .id(603)
+                .numeroCuenta("0019547596")
+                .precio(new BigDecimal("350.00"))
+                .estatusTransaccion("EXITOSA")
+                .folioAutorizacion("GP-FINAL-603")
+                .saldoAnterior(new BigDecimal("1500.00"))
+                .saldoPosterior(new BigDecimal("1150.00"))
+                .build();
+        when(pagoServicioRepository.findById(603)).thenReturn(Optional.of(txExistente));
+
+        PagoServicioResponse consultada = pagoServicioService.consultarEstadoTransaccion(603);
+
+        assertEquals("EXITOSA", consultada.getEstatusTransaccion());
+        assertEquals("GP-FINAL-603", consultada.getFolioTransaccion());
+    }
+
+    @Test
+    @DisplayName("consultarEstadoTransaccion debe lanzar ClienteBusinessException cuando el ID no existe")
+    void testConsultarEstadoTransaccion_NoExiste() {
+        when(pagoServicioRepository.findById(999)).thenReturn(Optional.empty());
+
+        assertThrows(ClienteBusinessException.class, () -> pagoServicioService.consultarEstadoTransaccion(999));
+    }
+
+    @Test
+    @DisplayName("procesarPagoServicio debe lanzar IllegalArgumentException cuando el request es null")
+    void testProcesarPagoServicio_RequestNulo() {
+        assertThrows(IllegalArgumentException.class, () -> pagoServicioService.procesarPagoServicio(null));
+    }
+
+    @Test
+    @DisplayName("procesarPagoServicio debe lanzar MontoInvalidoException cuando el monto es cero o negativo")
+    void testProcesarPagoServicio_MontoNoPositivo() {
         PagoServicioRequest montoZero = PagoServicioRequest.builder()
                 .numCuenta("0019547596")
                 .idServicio(101)
@@ -569,8 +611,13 @@ class PagoServicioServiceImplTest {
                 .telefonoReferencia("5512345678")
                 .pin("Password123!")
                 .build();
-        assertThrows(MontoInvalidoException.class, () -> pagoServicioService.procesarPagoServicio(montoZero));
 
+        assertThrows(MontoInvalidoException.class, () -> pagoServicioService.procesarPagoServicio(montoZero));
+    }
+
+    @Test
+    @DisplayName("procesarPagoServicio debe lanzar ContrasenaInvalidaException cuando el PIN viene vacío")
+    void testProcesarPagoServicio_PinVacio() {
         PagoServicioRequest sinPin = PagoServicioRequest.builder()
                 .numCuenta("0019547596")
                 .idServicio(101)
@@ -580,49 +627,122 @@ class PagoServicioServiceImplTest {
                 .telefonoReferencia("5512345678")
                 .pin("")
                 .build();
-        assertThrows(ContrasenaInvalidaException.class, () -> pagoServicioService.procesarPagoServicio(sinPin));
 
+        assertThrows(ContrasenaInvalidaException.class, () -> pagoServicioService.procesarPagoServicio(sinPin));
+    }
+
+    @Test
+    @DisplayName("procesarPagoServicio debe rechazar productos inactivos en catálogo")
+    void testProcesarPagoServicio_ProductoInactivo() {
         productoCatalogo.setActivo(false);
         when(gestoPagoProductoRepository.findByIdProducto(202)).thenReturn(Optional.of(productoCatalogo));
-        assertThrows(MontoInvalidoException.class, () -> pagoServicioService.procesarPagoServicio(validRequest));
-        productoCatalogo.setActivo(true);
 
+        assertThrows(MontoInvalidoException.class, () -> pagoServicioService.procesarPagoServicio(validRequest));
+    }
+
+    @Test
+    @DisplayName("procesarPagoServicio debe lanzar CuentaNotFoundException si la cuenta no existe tras fallback de token")
+    void testProcesarPagoServicio_CuentaNoExiste() {
+        when(gestoPagoProductoRepository.findByIdProducto(202)).thenReturn(Optional.of(productoCatalogo));
         when(gestoPagoTokenService.obtenerTokenActivo(1001, "DEV_TEST_001")).thenReturn(Optional.empty());
         when(gestoPagoTokenService.asegurarTokenActivo(1001, "DEV_TEST_001"))
                 .thenThrow(new RuntimeException("sin bd"));
         when(cuentaRepository.findByNumeroCuentaWithLock("0019547596")).thenReturn(Optional.empty());
+
         assertThrows(CuentaNotFoundException.class, () -> pagoServicioService.procesarPagoServicio(validRequest));
+    }
 
+    @Test
+    @DisplayName("procesarPagoServicio debe rechazar operaciones en cuentas que no están ACTIVAS")
+    void testProcesarPagoServicio_CuentaBloqueada() {
         cuentaActiva.setEstatus("BLOQUEADA");
+        when(gestoPagoProductoRepository.findByIdProducto(202)).thenReturn(Optional.of(productoCatalogo));
+        when(gestoPagoTokenService.obtenerTokenActivo(1001, "DEV_TEST_001")).thenReturn(Optional.of(tokenActivo));
         when(cuentaRepository.findByNumeroCuentaWithLock("0019547596")).thenReturn(Optional.of(cuentaActiva));
+
         assertThrows(ClienteBusinessException.class, () -> pagoServicioService.procesarPagoServicio(validRequest));
-        cuentaActiva.setEstatus("ACTIVA");
+    }
 
+    @Test
+    @DisplayName("procesarPagoServicio debe lanzar UsuarioInactivoException si el usuario titular está inactivo")
+    void testProcesarPagoServicio_UsuarioInactivo() {
         usuarioActivo.setActivo(false);
+        when(gestoPagoProductoRepository.findByIdProducto(202)).thenReturn(Optional.of(productoCatalogo));
+        when(gestoPagoTokenService.obtenerTokenActivo(1001, "DEV_TEST_001")).thenReturn(Optional.of(tokenActivo));
+        when(cuentaRepository.findByNumeroCuentaWithLock("0019547596")).thenReturn(Optional.of(cuentaActiva));
+
         assertThrows(UsuarioInactivoException.class, () -> pagoServicioService.procesarPagoServicio(validRequest));
-        usuarioActivo.setActivo(true);
+    }
 
+    @Test
+    @DisplayName("procesarPagoServicio debe lanzar ContrasenaInvalidaException cuando el PIN no coincide")
+    void testProcesarPagoServicio_PinIncorrecto() {
         validRequest.setPin("PIN_ERRONEO");
-        assertThrows(ContrasenaInvalidaException.class, () -> pagoServicioService.procesarPagoServicio(validRequest));
-        validRequest.setPin("Password123!");
+        when(gestoPagoProductoRepository.findByIdProducto(202)).thenReturn(Optional.of(productoCatalogo));
+        when(gestoPagoTokenService.obtenerTokenActivo(1001, "DEV_TEST_001")).thenReturn(Optional.of(tokenActivo));
+        when(cuentaRepository.findByNumeroCuentaWithLock("0019547596")).thenReturn(Optional.of(cuentaActiva));
 
+        assertThrows(ContrasenaInvalidaException.class, () -> pagoServicioService.procesarPagoServicio(validRequest));
+    }
+
+    @Test
+    @DisplayName("procesarPagoServicio debe lanzar TransaccionDuplicadaException ante pago idéntico reciente")
+    void testProcesarPagoServicio_DuplicidadReciente() {
+        when(gestoPagoProductoRepository.findByIdProducto(202)).thenReturn(Optional.of(productoCatalogo));
+        when(gestoPagoTokenService.obtenerTokenActivo(1001, "DEV_TEST_001")).thenReturn(Optional.of(tokenActivo));
+        when(cuentaRepository.findByNumeroCuentaWithLock("0019547596")).thenReturn(Optional.of(cuentaActiva));
         when(pagoServicioRepository.findByIdempotencyKey("IDEMP-0001")).thenReturn(Optional.empty());
         when(pagoServicioRepository.existsByNumeroCuentaAndIdServicioAndIdProductoAndTelefonoReferenciaAndPrecioAndEstatusTransaccionInAndFechaCreacionAfter(
                 anyString(), anyInt(), anyInt(), anyString(), any(), anyCollection(), any()
         )).thenReturn(true);
-        assertThrows(TransaccionDuplicadaException.class, () -> pagoServicioService.procesarPagoServicio(validRequest));
 
+        assertThrows(TransaccionDuplicadaException.class, () -> pagoServicioService.procesarPagoServicio(validRequest));
+    }
+
+    @Test
+    @DisplayName("procesarPagoServicio debe lanzar SaldoInsuficienteException cuando el saldo no alcanza")
+    void testProcesarPagoServicio_SaldoInsuficiente() {
+        validRequest.setPrecio(new BigDecimal("4000.00"));
+        when(gestoPagoProductoRepository.findByIdProducto(202)).thenReturn(Optional.of(productoCatalogo));
+        when(gestoPagoTokenService.obtenerTokenActivo(1001, "DEV_TEST_001")).thenReturn(Optional.of(tokenActivo));
+        when(cuentaRepository.findByNumeroCuentaWithLock("0019547596")).thenReturn(Optional.of(cuentaActiva));
+        when(pagoServicioRepository.findByIdempotencyKey("IDEMP-0001")).thenReturn(Optional.empty());
         when(pagoServicioRepository.existsByNumeroCuentaAndIdServicioAndIdProductoAndTelefonoReferenciaAndPrecioAndEstatusTransaccionInAndFechaCreacionAfter(
                 anyString(), anyInt(), anyInt(), anyString(), any(), anyCollection(), any()
         )).thenReturn(false);
-        validRequest.setPrecio(new BigDecimal("4000.00"));
+
         assertThrows(SaldoInsuficienteException.class, () -> pagoServicioService.procesarPagoServicio(validRequest));
     }
 
     @Test
-    @DisplayName("Debe ejecutar correctamente dentro de TransactionTemplate y revertir ante GestoPagoAuthException o Feign 500")
-    @SuppressWarnings("unchecked")
-    void testTransactionTemplateYErroresProveedor() {
+    @DisplayName("procesarPagoServicio con TransactionTemplate debe revertir saldo ante GestoPagoAuthException")
+    void testProcesarPagoServicio_TransactionTemplate_GestoPagoAuthException() {
+        PagoServicioServiceImpl servicioConTx = crearServicioConTxManager();
+        PagoServicioEntity tx = prepararTxEnProceso(700);
+
+        when(transactionClient.sendTx(anyString(), any(GestoPagoTxRequest.class)))
+                .thenThrow(new GestoPagoAuthException("Token inválido"));
+
+        assertThrows(GestoPagoAuthException.class, () -> servicioConTx.procesarPagoServicio(validRequest));
+        assertEquals(new BigDecimal("1500.00"), cuentaActiva.getSaldo());
+        assertEquals("REVERSADA", tx.getEstatusTransaccion());
+    }
+
+    @Test
+    @DisplayName("procesarPagoServicio con TransactionTemplate debe revertir saldo ante Feign 500")
+    void testProcesarPagoServicio_TransactionTemplate_Feign500() {
+        PagoServicioServiceImpl servicioConTx = crearServicioConTxManager();
+        PagoServicioEntity tx = prepararTxEnProceso(701);
+
+        Request req = Request.create(Request.HttpMethod.POST, "/tx", new HashMap<>(), Request.Body.empty(), new RequestTemplate());
+        when(transactionClient.sendTx(anyString(), any(GestoPagoTxRequest.class)))
+                .thenThrow(new FeignException.InternalServerError("500", req, null, null));
+
+        assertThrows(GestoPagoIntegrationException.class, () -> servicioConTx.procesarPagoServicio(validRequest));
+        assertEquals("REVERSADA", tx.getEstatusTransaccion());
+    }
+
+    private PagoServicioServiceImpl crearServicioConTxManager() {
         PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
         when(txManager.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
 
@@ -640,7 +760,10 @@ class PagoServicioServiceImplTest {
         );
         ReflectionTestUtils.setField(servicioConTx, "defaultCodigoDispositivo", "DEV_TEST_001");
         ReflectionTestUtils.setField(servicioConTx, "configuredBearerToken", "");
+        return servicioConTx;
+    }
 
+    private PagoServicioEntity prepararTxEnProceso(int idTx) {
         when(gestoPagoProductoRepository.findByIdProducto(202)).thenReturn(Optional.of(productoCatalogo));
         when(gestoPagoTokenService.obtenerTokenActivo(1001, "DEV_TEST_001")).thenReturn(Optional.of(tokenActivo));
         when(cuentaRepository.findByNumeroCuentaWithLock("0019547596")).thenReturn(Optional.of(cuentaActiva));
@@ -650,28 +773,17 @@ class PagoServicioServiceImplTest {
         )).thenReturn(false);
 
         PagoServicioEntity tx = PagoServicioEntity.builder()
-                .id(700)
+                .id(idTx)
                 .numeroCuenta("0019547596")
                 .precio(new BigDecimal("350.00"))
                 .estatusTransaccion("EN_PROCESO")
-                .folioAutorizacion("TX-ERR-700")
+                .folioAutorizacion("TX-ERR-" + idTx)
                 .saldoAnterior(new BigDecimal("1500.00"))
                 .saldoPosterior(new BigDecimal("1150.00"))
                 .build();
         when(pagoServicioRepository.save(any(PagoServicioEntity.class))).thenReturn(tx);
-        when(pagoServicioRepository.findByIdWithLock(700)).thenReturn(Optional.of(tx));
-
-        when(transactionClient.sendTx(anyString(), any(GestoPagoTxRequest.class)))
-                .thenThrow(new GestoPagoAuthException("Token inválido"));
-        assertThrows(GestoPagoAuthException.class, () -> servicioConTx.procesarPagoServicio(validRequest));
-        assertEquals(new BigDecimal("1500.00"), cuentaActiva.getSaldo());
-
-        tx.setEstatusTransaccion("EN_PROCESO");
-        Request req = Request.create(Request.HttpMethod.POST, "/tx", new HashMap<>(), Request.Body.empty(), new RequestTemplate());
-        when(transactionClient.sendTx(anyString(), any(GestoPagoTxRequest.class)))
-                .thenThrow(new FeignException.InternalServerError("500", req, null, null));
-        assertThrows(GestoPagoIntegrationException.class, () -> servicioConTx.procesarPagoServicio(validRequest));
-        assertEquals("REVERSADA", tx.getEstatusTransaccion());
+        when(pagoServicioRepository.findByIdWithLock(idTx)).thenReturn(Optional.of(tx));
+        return tx;
     }
 }
 

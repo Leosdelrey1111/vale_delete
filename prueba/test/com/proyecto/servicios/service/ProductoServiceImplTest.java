@@ -235,8 +235,8 @@ class ProductoServiceImplTest {
     }
 
     @Test
-    @DisplayName("Debe sincronizar catálogo con PostgreSQL en cron, tolerar errores inesperados y manejar fallos de token BD")
-    void testCronYSincronizacionYErroresInesperados() {
+    @DisplayName("sincronizarCatalogoProductosCron debe persistir nuevos y actualizar existentes tolerando error de BD en token")
+    void testSincronizarCatalogoProductosCron_Exito() {
         ReflectionTestUtils.setField(productoService, "configuredToken", "fallback_tok");
         ReflectionTestUtils.setField(productoService, "idDistribuidor", 1001);
         ReflectionTestUtils.setField(productoService, "codigoDispositivo", "DEV_001");
@@ -263,12 +263,35 @@ class ProductoServiceImplTest {
 
         assertDoesNotThrow(() -> productoService.sincronizarCatalogoProductosCron());
         verify(gestoPagoProductoRepository, times(2)).save(any(GestoPagoProductoEntity.class));
+    }
 
+    @Test
+    @DisplayName("sincronizarCatalogoProductosCron debe tolerar errores inesperados sin propagar excepción")
+    void testSincronizarCatalogoProductosCron_ErrorInesperado() {
+        ReflectionTestUtils.setField(productoService, "configuredToken", "fallback_tok");
+        ReflectionTestUtils.setField(productoService, "idDistribuidor", 0);
+        ReflectionTestUtils.setField(productoService, "codigoDispositivo", "");
         when(gestoPagoProductClient.getProductList("Bearer fallback_tok"))
                 .thenThrow(new RuntimeException("Error inesperado"));
-        assertThrows(GestoPagoIntegrationException.class, () -> productoService.obtenerListaProductos());
-        assertDoesNotThrow(() -> productoService.sincronizarCatalogoProductosCron());
 
+        assertDoesNotThrow(() -> productoService.sincronizarCatalogoProductosCron());
+    }
+
+    @Test
+    @DisplayName("obtenerListaProductos debe lanzar GestoPagoIntegrationException ante RuntimeException inesperado")
+    void testObtenerListaProductos_ErrorInesperado() {
+        ReflectionTestUtils.setField(productoService, "configuredToken", "fallback_tok");
+        ReflectionTestUtils.setField(productoService, "idDistribuidor", 0);
+        ReflectionTestUtils.setField(productoService, "codigoDispositivo", "");
+        when(gestoPagoProductClient.getProductList("Bearer fallback_tok"))
+                .thenThrow(new RuntimeException("Error inesperado"));
+
+        assertThrows(GestoPagoIntegrationException.class, () -> productoService.obtenerListaProductos());
+    }
+
+    @Test
+    @DisplayName("formatearBearerHeader debe lanzar GestoPagoAuthException cuando el token es null")
+    void testFormatearBearerHeader_TokenNull() {
         assertThrows(GestoPagoAuthException.class,
                 () -> ReflectionTestUtils.invokeMethod(productoService, "formatearBearerHeader", (Object) null));
     }

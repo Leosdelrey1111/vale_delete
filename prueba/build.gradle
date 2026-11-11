@@ -96,6 +96,18 @@ configurations.all {
     exclude group: "log4j", module: "log4j"
 }
 
+sourceSets {
+    test {
+        java {
+            srcDirs = ['test']
+            exclude 'resources/**'
+        }
+        resources {
+            srcDirs = ['test/resources']
+        }
+    }
+}
+
 test {
     useJUnitPlatform()
 }

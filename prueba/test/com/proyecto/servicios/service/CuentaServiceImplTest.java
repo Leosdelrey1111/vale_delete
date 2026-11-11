@@ -192,8 +192,8 @@ class CuentaServiceImplTest {
     }
 
     @Test
-    @DisplayName("Debe consultar cuentas paginadas cubriendo todas las combinaciones de filtros y validaciones")
-    void testConsultarCuentasPaginadasYValidaciones() {
+    @DisplayName("consultarCuentasPaginadas debe cubrir todas las combinaciones de filtros")
+    void testConsultarCuentasPaginadas_TodasCombinaciones() {
         when(cuentaRepository.findByClienteIdAndEstatus(eq(1), eq("ACTIVA"), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(cuentaActiva)));
         when(cuentaRepository.findByClienteId(eq(1), any(Pageable.class)))
@@ -207,10 +207,19 @@ class CuentaServiceImplTest {
         assertEquals(1, cuentaService.consultarCuentasPaginadas(1, null, -1, 0).contenido().size());
         assertEquals(1, cuentaService.consultarCuentasPaginadas(null, "ACTIVA", 0, 500).contenido().size());
         assertEquals(1, cuentaService.consultarCuentasPaginadas(null, null, 0, 10).contenido().size());
+    }
 
+    @Test
+    @DisplayName("consultarPorClienteId debe lanzar ClienteNotFoundException cuando el cliente no existe")
+    void testConsultarPorClienteId_ClienteNoExiste() {
         when(clienteRepository.existsById(999)).thenReturn(false);
-        assertThrows(ClienteNotFoundException.class, () -> cuentaService.consultarPorClienteId(999));
 
+        assertThrows(ClienteNotFoundException.class, () -> cuentaService.consultarPorClienteId(999));
+    }
+
+    @Test
+    @DisplayName("actualizarParcial debe rechazar activar cuenta si el cliente está inactivo")
+    void testActualizarParcial_ClienteInactivoNoActiva() {
         CuentaEntity cuentaDeInactivo = CuentaEntity.builder()
                 .id(20)
                 .cliente(clienteInactivo)
@@ -224,7 +233,23 @@ class CuentaServiceImplTest {
         CuentaActualizaRequest activarReq = CuentaActualizaRequest.builder().estatus("ACTIVA").build();
         assertThrows(ClienteBusinessException.class,
                 () -> cuentaService.actualizarParcial("0987654321", activarReq));
+    }
 
+    @Test
+    @DisplayName("actualizarParcial sin campos en request debe conservar estatus y saldo existentes")
+    void testActualizarParcial_SinCambios() {
+        when(cuentaRepository.findByNumeroCuenta("1234567890")).thenReturn(Optional.of(cuentaActiva));
+        when(cuentaRepository.save(any(CuentaEntity.class))).thenAnswer(inv -> inv.getArgument(0));
+        CuentaActualizaRequest vacioReq = CuentaActualizaRequest.builder().build();
+
+        CuentaResponse sinCambios = cuentaService.actualizarParcial("1234567890", vacioReq);
+
+        assertEquals("ACTIVA", sinCambios.getEstatus());
+    }
+
+    @Test
+    @DisplayName("CuentaActualizaRequest debe rechazar saldo negativo o estatus inválido al construir")
+    void testCuentaActualizaRequest_Validaciones() {
         BigDecimal saldoNegativo = new BigDecimal("-5.00");
         CuentaActualizaRequest.CuentaActualizaRequestBuilder builderSaldoNeg = CuentaActualizaRequest.builder()
                 .saldo(saldoNegativo);
@@ -233,11 +258,5 @@ class CuentaServiceImplTest {
         CuentaActualizaRequest.CuentaActualizaRequestBuilder builderEstatusInv = CuentaActualizaRequest.builder()
                 .estatus("INVALIDO");
         assertThrows(IllegalArgumentException.class, builderEstatusInv::build);
-
-        when(cuentaRepository.findByNumeroCuenta("1234567890")).thenReturn(Optional.of(cuentaActiva));
-        when(cuentaRepository.save(any(CuentaEntity.class))).thenAnswer(inv -> inv.getArgument(0));
-        CuentaActualizaRequest vacioReq = CuentaActualizaRequest.builder().build();
-        CuentaResponse sinCambios = cuentaService.actualizarParcial("1234567890", vacioReq);
-        assertEquals("ACTIVA", sinCambios.getEstatus());
     }
 }

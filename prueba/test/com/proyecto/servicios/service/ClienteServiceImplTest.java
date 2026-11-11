@@ -388,9 +388,9 @@ class ClienteServiceImplTest {
     }
 
     @Test
-    @DisplayName("Debe consultar clientes paginados evaluando todos los predicados y actualizar domicilio")
+    @DisplayName("consultarClientesPaginados debe aplicar filtros y evaluar predicados JPA")
     @SuppressWarnings({"unchecked", "rawtypes"})
-    void testConsultarPaginadoYActualizarDomicilio() {
+    void testConsultarClientesPaginados() {
         when(clienteRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(clienteEntity)));
 
@@ -427,11 +427,32 @@ class ClienteServiceImplTest {
         lenient().when(cb.and(any(Predicate[].class))).thenReturn(pred);
 
         assertSame(pred, captor.getValue().toPredicate(root, query, cb));
+    }
 
-        clienteService.consultarClientes(null);
+    @Test
+    @DisplayName("consultarClientes debe soportar filtro null construyendo predicado vacío")
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void testConsultarClientes_ConFiltroNull() {
+        when(clienteRepository.findAll(any(Specification.class))).thenReturn(List.of(clienteEntity));
+
+        List<ClienteResponse> lista = clienteService.consultarClientes(null);
+
+        assertEquals(1, lista.size());
+        ArgumentCaptor<Specification<ClienteEntity>> captor = ArgumentCaptor.forClass(Specification.class);
         verify(clienteRepository).findAll(captor.capture());
-        assertSame(pred, captor.getValue().toPredicate(root, query, cb));
 
+        Root<ClienteEntity> root = mock(Root.class);
+        CriteriaQuery<?> query = mock(CriteriaQuery.class);
+        CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        Predicate pred = mock(Predicate.class);
+        when(cb.and(any(Predicate[].class))).thenReturn(pred);
+
+        assertSame(pred, captor.getValue().toPredicate(root, query, cb));
+    }
+
+    @Test
+    @DisplayName("actualizarParcial debe actualizar domicilio existente del cliente")
+    void testActualizarParcial_ActualizaDomicilio() {
         when(clienteRepository.findById(1)).thenReturn(Optional.of(clienteEntity));
         when(clienteRepository.save(any(ClienteEntity.class))).thenReturn(clienteEntity);
 
@@ -448,6 +469,7 @@ class ClienteServiceImplTest {
                 .build();
 
         ClienteResponse actualizado = clienteService.actualizarParcial(1, patchConDom);
+
         assertNotNull(actualizado);
         verify(domicilioRepository).save(domicilioEntity);
     }

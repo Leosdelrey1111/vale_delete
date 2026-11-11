@@ -200,9 +200,8 @@ class UsuarioServiceImplTest {
     }
 
     @Test
-    @DisplayName("Debe validar duplicidad por cliente, formato de contraseña y consultar paginado con Specification")
-    @SuppressWarnings({"unchecked", "rawtypes"})
-    void testAgregarValidacionesYPaginado() {
+    @DisplayName("agregarUsuario debe lanzar ContrasenaInvalidaException si la contraseña no cumple política")
+    void testAgregarUsuario_ContrasenaDebil() {
         UsuarioCreacionRequest conPassDebil = UsuarioCreacionRequest.builder()
                 .clienteId(1)
                 .correo("nuevo@example.com")
@@ -210,20 +209,33 @@ class UsuarioServiceImplTest {
                 .build();
         when(clienteRepository.findById(1)).thenReturn(Optional.of(clienteEntity));
         when(usuarioRepository.findByClienteId(1)).thenReturn(Optional.empty());
-        assertThrows(ContrasenaInvalidaException.class, () -> usuarioService.agregarUsuario(conPassDebil));
 
+        assertThrows(ContrasenaInvalidaException.class, () -> usuarioService.agregarUsuario(conPassDebil));
+    }
+
+    @Test
+    @DisplayName("agregarUsuario debe lanzar ClienteBusinessException cuando el cliente ya tiene usuario")
+    void testAgregarUsuario_ClienteYaTieneUsuario() {
         UsuarioCreacionRequest clienteYaConUsuario = UsuarioCreacionRequest.builder()
                 .clienteId(1)
                 .correo("nuevo@example.com")
                 .password("Segura123!")
                 .build();
+        when(clienteRepository.findById(1)).thenReturn(Optional.of(clienteEntity));
         when(usuarioRepository.findByClienteId(1)).thenReturn(Optional.of(usuarioActivo));
-        assertThrows(ClienteBusinessException.class, () -> usuarioService.agregarUsuario(clienteYaConUsuario));
 
+        assertThrows(ClienteBusinessException.class, () -> usuarioService.agregarUsuario(clienteYaConUsuario));
+    }
+
+    @Test
+    @DisplayName("consultarUsuariosConFiltroPaginados debe construir predicado con correo y activo")
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void testConsultarUsuariosConFiltroPaginados_ConFiltros() {
         when(usuarioRepository.findAll(any(Specification.class), any(Pageable.class)))
                 .thenReturn(new PageImpl<>(List.of(usuarioActivo)));
 
         PageResponse<UsuarioResponse> pagina = usuarioService.consultarUsuariosConFiltroPaginados("mariana", true, 0, 10);
+
         assertNotNull(pagina);
         assertEquals(1, pagina.contenido().size());
 
@@ -234,17 +246,36 @@ class UsuarioServiceImplTest {
         CriteriaQuery<?> query = mock(CriteriaQuery.class);
         CriteriaBuilder cb = mock(CriteriaBuilder.class);
         Path path = mock(Path.class);
+        Expression lowerExpr = mock(Expression.class);
         Predicate pred = mock(Predicate.class);
         lenient().when(root.get(anyString())).thenReturn(path);
-        lenient().when(cb.lower(any(Expression.class))).thenReturn(mock(Expression.class));
+        lenient().when(cb.lower(any(Expression.class))).thenReturn(lowerExpr);
         lenient().when(cb.like(any(Expression.class), anyString())).thenReturn(pred);
         lenient().when(cb.equal(any(), any())).thenReturn(pred);
         lenient().when(cb.and(any(Predicate[].class))).thenReturn(pred);
 
         assertSame(pred, captor.getValue().toPredicate(root, query, cb));
+    }
 
-        usuarioService.consultarUsuariosConFiltroPaginados(null, null, -1, 0);
-        verify(usuarioRepository, times(2)).findAll(captor.capture(), any(Pageable.class));
+    @Test
+    @DisplayName("consultarUsuariosConFiltroPaginados debe normalizar página/tamaño y soportar filtros nulos")
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    void testConsultarUsuariosConFiltroPaginados_SinFiltros() {
+        when(usuarioRepository.findAll(any(Specification.class), any(Pageable.class)))
+                .thenReturn(new PageImpl<>(List.of(usuarioActivo)));
+
+        PageResponse<UsuarioResponse> pagina = usuarioService.consultarUsuariosConFiltroPaginados(null, null, -1, 0);
+
+        assertNotNull(pagina);
+        ArgumentCaptor<Specification<UsuarioEntity>> captor = ArgumentCaptor.forClass(Specification.class);
+        verify(usuarioRepository).findAll(captor.capture(), any(Pageable.class));
+
+        Root<UsuarioEntity> root = mock(Root.class);
+        CriteriaQuery<?> query = mock(CriteriaQuery.class);
+        CriteriaBuilder cb = mock(CriteriaBuilder.class);
+        Predicate pred = mock(Predicate.class);
+        when(cb.and(any(Predicate[].class))).thenReturn(pred);
+
         assertSame(pred, captor.getValue().toPredicate(root, query, cb));
     }
 }

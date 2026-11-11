@@ -237,27 +237,50 @@ class ClienteControllerTest {
     }
 
     @Test
-    @DisplayName("GET /clientes por CURP, RFC, correo y cuenta debe responder 200 OK")
-    void testConsultasPorIdentificadorUnico_200_OK() throws Exception {
+    @DisplayName("GET /clientes/curp/{curp} debe responder 200 OK")
+    void testConsultarPorCurp_200_OK() throws Exception {
         when(clienteService.consultarPorCurp("HETM940822MDFRRN03")).thenReturn(mockResponse);
-        when(clienteService.consultarPorRfc("HETM9408228K4")).thenReturn(mockResponse);
-        when(clienteService.consultarPorCorreo("mariana@example.com")).thenReturn(mockResponse);
-        when(clienteService.consultarPorNumeroCuenta("1234567890")).thenReturn(mockResponse);
 
         mockMvc.perform(get("/clientes/curp/HETM940822MDFRRN03"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1));
 
+        verify(clienteService).consultarPorCurp("HETM940822MDFRRN03");
+    }
+
+    @Test
+    @DisplayName("GET /clientes/rfc/{rfc} debe responder 200 OK")
+    void testConsultarPorRfc_200_OK() throws Exception {
+        when(clienteService.consultarPorRfc("HETM9408228K4")).thenReturn(mockResponse);
+
         mockMvc.perform(get("/clientes/rfc/HETM9408228K4"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1));
+
+        verify(clienteService).consultarPorRfc("HETM9408228K4");
+    }
+
+    @Test
+    @DisplayName("GET /clientes/correo/{correo} debe responder 200 OK")
+    void testConsultarPorCorreo_200_OK() throws Exception {
+        when(clienteService.consultarPorCorreo("mariana@example.com")).thenReturn(mockResponse);
 
         mockMvc.perform(get("/clientes/correo/mariana@example.com"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1));
 
+        verify(clienteService).consultarPorCorreo("mariana@example.com");
+    }
+
+    @Test
+    @DisplayName("GET /clientes/cuenta/{numeroCuenta} debe responder 200 OK")
+    void testConsultarPorNumeroCuenta_200_OK() throws Exception {
+        when(clienteService.consultarPorNumeroCuenta("1234567890")).thenReturn(mockResponse);
+
         mockMvc.perform(get("/clientes/cuenta/1234567890"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1));
+
+        verify(clienteService).consultarPorNumeroCuenta("1234567890");
     }
 }

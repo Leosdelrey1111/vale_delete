@@ -91,19 +91,28 @@ class PersonasServiceImplTest {
     }
 
     @Test
-    @DisplayName("eliminaPersona debe eliminar cuando existe y reportar código distinto de 0 cuando no existe")
-    void testEliminaPersona_AmbosCasos() {
+    @DisplayName("eliminaPersona debe eliminar y retornar código 0 cuando la persona existe")
+    void testEliminaPersona_Encontrada() {
         Personas existente = new Personas();
         existente.setId(7);
         existente.setNombre("Carlos");
 
         when(personasRepository.findByNombre("Carlos")).thenReturn(Optional.of(existente));
+
         GenericResponse ok = personasService.eliminaPersona(new EliminaPersonaRequest("Carlos"));
+
         assertEquals(0, ok.getCodigo());
         verify(personasRepository).delete(existente);
+    }
 
+    @Test
+    @DisplayName("eliminaPersona debe retornar código distinto de 0 cuando la persona no existe")
+    void testEliminaPersona_NoEncontrada() {
         when(personasRepository.findByNombre("Nadie")).thenReturn(Optional.empty());
+
         GenericResponse notFound = personasService.eliminaPersona(new EliminaPersonaRequest("Nadie"));
+
         assertNotEquals(0, notFound.getCodigo());
+        verify(personasRepository, never()).delete(any());
     }
 }
