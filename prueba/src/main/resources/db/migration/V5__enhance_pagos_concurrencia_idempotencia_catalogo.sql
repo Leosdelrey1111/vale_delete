@@ -27,3 +27,7 @@ INSERT INTO gestopago_productos (id_producto, id_servicio, codigo, descripcion, 
 SELECT 101, 101, 'PROD-101', 'Recarga Tiempo Aire Telcel', 'TELEFONIA', 10.00, 500.00, 1.50, TRUE
 WHERE NOT EXISTS (SELECT 1 FROM gestopago_productos WHERE codigo = 'PROD-101');
 
+INSERT INTO gestopago_productos (id_producto, id_servicio, codigo, descripcion, categoria, monto_minimo, monto_maximo, comision, activo)
+SELECT 301, 101, 'METODO-HASANI', 'Método de Pago App Hasani', 'METODO_PAGO', 1.00, 50000.00, 0.00, TRUE
+WHERE NOT EXISTS (SELECT 1 FROM gestopago_productos WHERE codigo = 'METODO-HASANI');
+

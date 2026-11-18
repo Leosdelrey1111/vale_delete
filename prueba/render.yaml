@@ -1,7 +1,7 @@
 services:
-  # Servicio Web de Spring Boot
+  # Servicio Web de Spring Boot - App Hasani
   - type: web
-    name: gestopago-app
+    name: hasani-app
     runtime: docker
     rootDir: prueba
     dockerfilePath: Dockerfile

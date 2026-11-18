@@ -18,7 +18,7 @@ import org.springframework.web.bind.annotation.*;
 @RestController
 @RequestMapping("/pagos")
 @RequiredArgsConstructor
-@Tag(name = "Pagos y Transacciones", description = "Procesamiento seguro de pagos GestoPago (SendTx), idempotencia y conciliación")
+@Tag(name = "Métodos de Pago Hasani (SendTx)", description = "Procesamiento seguro de métodos de pago Hasani / GestoPago (SendTx), idempotencia y conciliación")
 public class PagoController {
 
     private final PagoServicioService pagoServicioService;

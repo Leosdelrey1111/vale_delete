@@ -19,12 +19,12 @@ public class OpenApi {
     public OpenAPI openAPI() {
         return new OpenAPI()
                 .info(new Info()
-                        .title("API Servicios Empresa")
+                        .title("API Hasani - Pagos y Servicios")
                         .version("1.0")
-                        .description("Documentación interactiva de microservicios: Clientes, Cuentas Bancarias y Productos"))
+                        .description("Documentación interactiva de microservicios: Métodos de Pago Hasani (SendTx), Clientes, Cuentas Bancarias y Productos"))
                 .servers(List.of(
                         new Server().url("/").description("Servidor Actual"),
-                        new Server().url("https://gestopago-app.onrender.com").description("Servidor Render (Producción)"),
+                        new Server().url("https://hasani-app.onrender.com").description("Servidor Render (Producción)"),
                         new Server().url("http://localhost:" + serverPort).description("Servidor Local")
                 ));
     }
