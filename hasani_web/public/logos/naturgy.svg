@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgNat" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFF7ED"/>
+      <stop offset="100%" stop-color="#FFEDD5"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="225" rx="12" fill="url(#bgNat)"/>
+  <!-- Naturgy Butterfly Wing -->
+  <g transform="translate(200, 78)">
+    <path d="M0 0 C-18 -32 -40 -15 -25 15 C-12 18 0 0 0 0 Z" fill="#EA580C"/>
+    <path d="M0 0 C18 -32 40 -15 25 15 C12 18 0 0 0 0 Z" fill="#F97316"/>
+    <path d="M0 0 C-14 20 -28 32 -10 32 C-2 30 0 0 0 0 Z" fill="#C2410C"/>
+    <path d="M0 0 C14 20 28 32 10 32 C2 30 0 0 0 0 Z" fill="#EA580C"/>
+  </g>
+  <text x="200" y="160" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="800" fill="#9A3412" letter-spacing="1" text-anchor="middle">naturgy</text>
+  <text x="200" y="190" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#EA580C" letter-spacing="1" text-anchor="middle">GAS NATURAL Y SERVICIOS</text>
+</svg>

@@ -99,6 +99,7 @@ class PagoServicioServiceImplTest {
                 pagoServicioRepository,
                 gestoPagoProductoRepository,
                 securityConfig,
+                null,
                 null
         );
         ReflectionTestUtils.setField(pagoServicioService, "defaultCodigoDispositivo", "DEV_TEST_001");
@@ -756,7 +757,8 @@ class PagoServicioServiceImplTest {
                 pagoServicioRepository,
                 gestoPagoProductoRepository,
                 securityConfig,
-                txManager
+                txManager,
+                null
         );
         ReflectionTestUtils.setField(servicioConTx, "defaultCodigoDispositivo", "DEV_TEST_001");
         ReflectionTestUtils.setField(servicioConTx, "configuredBearerToken", "");

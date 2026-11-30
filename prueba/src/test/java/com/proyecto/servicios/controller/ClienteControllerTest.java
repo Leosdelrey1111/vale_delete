@@ -141,7 +141,7 @@ class ClienteControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.codigo").value(400))
+                .andExpect(jsonPath("$.codigo").isString())
                 .andExpect(jsonPath("$.mensaje").value("Ya existe un cliente registrado con la CURP"));
     }
 
@@ -164,7 +164,7 @@ class ClienteControllerTest {
 
         mockMvc.perform(get("/clientes/999"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.codigo").value(404));
+                .andExpect(jsonPath("$.codigo").isString());
     }
 
     @Test

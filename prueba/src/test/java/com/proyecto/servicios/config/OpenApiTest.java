@@ -19,7 +19,7 @@ class OpenApiTest {
 
         assertNotNull(openAPI);
         assertNotNull(openAPI.getInfo());
-        assertEquals("API Servicios Empresa", openAPI.getInfo().getTitle());
+        assertEquals("API Hasani - Pagos y Servicios", openAPI.getInfo().getTitle());
         assertEquals(3, openAPI.getServers().size());
         assertTrue(openAPI.getServers().stream().anyMatch(s -> "http://localhost:8088".equals(s.getUrl())));
     }

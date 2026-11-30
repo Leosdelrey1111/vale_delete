@@ -1,6 +1,6 @@
 package com.proyecto.servicios.exception;
 
-import com.proyecto.servicios.model.GenericResponse;
+import com.proyecto.servicios.model.ErrorResponse;
 import feign.FeignException;
 import jakarta.validation.ConstraintViolation;
 import jakarta.validation.ConstraintViolationException;
@@ -29,7 +29,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("handlePendienteConciliacion debe retornar 504 GATEWAY_TIMEOUT")
     void testHandlePendienteConciliacion() {
-        ResponseEntity<GenericResponse> response = handler.handlePendienteConciliacion(
+        ResponseEntity<ErrorResponse> response = handler.handlePendienteConciliacion(
                 new TransaccionPendienteConciliacionException("Pendiente", "FOLIO-1"));
 
         assertEquals(HttpStatus.GATEWAY_TIMEOUT, response.getStatusCode());
@@ -38,16 +38,16 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("handleGestoPagoAuth debe retornar 401 UNAUTHORIZED")
     void testHandleGestoPagoAuth() {
-        ResponseEntity<GenericResponse> response = handler.handleGestoPagoAuth(
+        ResponseEntity<ErrorResponse> response = handler.handleGestoPagoAuth(
                 new GestoPagoAuthException("Auth error"));
 
-        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertEquals(HttpStatus.BAD_GATEWAY, response.getStatusCode());
     }
 
     @Test
     @DisplayName("handleTimeouts debe retornar 504 GATEWAY_TIMEOUT")
     void testHandleTimeouts() {
-        ResponseEntity<GenericResponse> response = handler.handleTimeouts(
+        ResponseEntity<ErrorResponse> response = handler.handleTimeouts(
                 new GestoPagoTimeoutException("Timeout"));
 
         assertEquals(HttpStatus.GATEWAY_TIMEOUT, response.getStatusCode());
@@ -69,9 +69,9 @@ class GlobalExceptionHandlerTest {
     void testHandleFeignUnauthorized() {
         FeignException.Unauthorized feignUnauth = mock(FeignException.Unauthorized.class);
 
-        ResponseEntity<GenericResponse> response = handler.handleFeignUnauthorized(feignUnauth);
+        ResponseEntity<ErrorResponse> response = handler.handleFeignUnauthorized(feignUnauth);
 
-        assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
+        assertEquals(HttpStatus.BAD_GATEWAY, response.getStatusCode());
     }
 
     @Test
@@ -80,7 +80,7 @@ class GlobalExceptionHandlerTest {
         FeignException feignErr = mock(FeignException.class);
         when(feignErr.status()).thenReturn(502);
 
-        ResponseEntity<GenericResponse> response = handler.handleFeignException(feignErr);
+        ResponseEntity<ErrorResponse> response = handler.handleFeignException(feignErr);
 
         assertEquals(HttpStatus.BAD_GATEWAY, response.getStatusCode());
     }
@@ -88,7 +88,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("handleDuplicados debe retornar 409 CONFLICT")
     void testHandleDuplicados() {
-        ResponseEntity<GenericResponse> response = handler.handleDuplicados(
+        ResponseEntity<ErrorResponse> response = handler.handleDuplicados(
                 new CurpDuplicadaException("CURP dup"));
 
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
@@ -97,7 +97,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("handleConcurrencyAndIntegrity debe retornar 409 CONFLICT")
     void testHandleConcurrencyAndIntegrity() {
-        ResponseEntity<GenericResponse> response = handler.handleConcurrencyAndIntegrity(
+        ResponseEntity<ErrorResponse> response = handler.handleConcurrencyAndIntegrity(
                 new DataIntegrityViolationException("unique"));
 
         assertEquals(HttpStatus.CONFLICT, response.getStatusCode());
@@ -106,7 +106,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("handleNotFound debe retornar 404 NOT_FOUND")
     void testHandleNotFound() {
-        ResponseEntity<GenericResponse> response = handler.handleNotFound(
+        ResponseEntity<ErrorResponse> response = handler.handleNotFound(
                 new CuentaNotFoundException("No existe"));
 
         assertEquals(HttpStatus.NOT_FOUND, response.getStatusCode());
@@ -115,7 +115,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("handleForbidden debe retornar 403 FORBIDDEN")
     void testHandleForbidden() {
-        ResponseEntity<GenericResponse> response = handler.handleForbidden(
+        ResponseEntity<ErrorResponse> response = handler.handleForbidden(
                 new UsuarioInactivoException("Inactivo"));
 
         assertEquals(HttpStatus.FORBIDDEN, response.getStatusCode());
@@ -124,7 +124,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("handleCredencialesInvalidas debe retornar 401 UNAUTHORIZED")
     void testHandleCredencialesInvalidas() {
-        ResponseEntity<GenericResponse> response = handler.handleCredencialesInvalidas(
+        ResponseEntity<ErrorResponse> response = handler.handleCredencialesInvalidas(
                 new CredencialesInvalidasException("Creds"));
 
         assertEquals(HttpStatus.UNAUTHORIZED, response.getStatusCode());
@@ -152,7 +152,7 @@ class GlobalExceptionHandlerTest {
         when(violation.getMessage()).thenReturn("debe ser positivo");
         ConstraintViolationException cve = new ConstraintViolationException(Set.of(violation));
 
-        ResponseEntity<GenericResponse> response = handler.handleConstraintViolation(cve);
+        ResponseEntity<ErrorResponse> response = handler.handleConstraintViolation(cve);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     }
@@ -163,7 +163,7 @@ class GlobalExceptionHandlerTest {
         HttpMessageNotReadableException notReadable = new HttpMessageNotReadableException(
                 "JSON malformado", new RuntimeException("unexpected char"), null);
 
-        ResponseEntity<GenericResponse> response = handler.handleNotReadable(notReadable);
+        ResponseEntity<ErrorResponse> response = handler.handleNotReadable(notReadable);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     }
@@ -177,7 +177,7 @@ class GlobalExceptionHandlerTest {
                 new MethodParameter(String.class.getMethod("toString"), -1),
                 bindingResult);
 
-        ResponseEntity<GenericResponse> response = handler.handleValidation(manve);
+        ResponseEntity<ErrorResponse> response = handler.handleValidation(manve);
 
         assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
     }
@@ -185,7 +185,7 @@ class GlobalExceptionHandlerTest {
     @Test
     @DisplayName("handleGeneric debe retornar 500 INTERNAL_SERVER_ERROR")
     void testHandleGeneric() {
-        ResponseEntity<GenericResponse> response = handler.handleGeneric(new RuntimeException("boom"));
+        ResponseEntity<ErrorResponse> response = handler.handleGeneric(new RuntimeException("boom"));
 
         assertEquals(HttpStatus.INTERNAL_SERVER_ERROR, response.getStatusCode());
     }

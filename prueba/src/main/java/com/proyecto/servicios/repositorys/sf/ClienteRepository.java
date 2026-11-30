@@ -32,4 +32,7 @@ public interface ClienteRepository extends JpaRepository<ClienteEntity, Integer>
 
     @Query("SELECT c FROM ClienteEntity c JOIN c.cuentas cu WHERE cu.numeroCuenta = :numeroCuenta")
     Optional<ClienteEntity> findByNumeroCuenta(@Param("numeroCuenta") String numeroCuenta);
+
+    @Query("SELECT DISTINCT c.ocupacion FROM ClienteEntity c WHERE c.ocupacion IS NOT NULL AND TRIM(c.ocupacion) != '' ORDER BY c.ocupacion ASC")
+    List<String> findDistinctOcupaciones();
 }

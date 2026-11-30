@@ -139,3 +139,7 @@ task dockerUp(type: Exec) {
 dependencyCheck {
     formats = ["JSON", "HTML"]
 }
+
+tasks.withType(JavaCompile) {
+    options.encoding = 'UTF-8'
+}

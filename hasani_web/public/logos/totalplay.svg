@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgTotal" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#0F172A"/>
+      <stop offset="100%" stop-color="#020617"/>
+    </linearGradient>
+    <linearGradient id="rainbow" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#38BDF8"/>
+      <stop offset="30%" stop-color="#A855F7"/>
+      <stop offset="70%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="225" rx="12" fill="url(#bgTotal)"/>
+  <!-- Totalplay fiber spiral -->
+  <g transform="translate(200, 75)" stroke-linecap="round" fill="none">
+    <path d="M-30 -15 C-10 -35 30 -25 35 5 C38 25 15 35 -10 30" stroke="url(#rainbow)" stroke-width="8"/>
+    <circle cx="0" cy="5" r="9" fill="#38BDF8"/>
+  </g>
+  <text x="200" y="155" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="900" fill="#FFFFFF" letter-spacing="1" text-anchor="middle">Totalplay</text>
+  <text x="200" y="185" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#38BDF8" letter-spacing="1" text-anchor="middle">FIBRA ÓPTICA Y TELEVISIÓN</text>
+</svg>

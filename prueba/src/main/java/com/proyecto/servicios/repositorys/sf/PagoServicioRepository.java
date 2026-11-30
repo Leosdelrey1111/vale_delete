@@ -29,6 +29,8 @@ public interface PagoServicioRepository extends JpaRepository<PagoServicioEntity
 
     List<PagoServicioEntity> findByClienteId(Integer clienteId);
 
+    Page<PagoServicioEntity> findByClienteIdAndEstatusTransaccion(Integer clienteId, String estatusTransaccion, Pageable pageable);
+
     Optional<PagoServicioEntity> findByIdempotencyKey(String idempotencyKey);
 
     Optional<PagoServicioEntity> findByFolioAutorizacion(String folioAutorizacion);

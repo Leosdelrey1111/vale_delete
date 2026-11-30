@@ -36,6 +36,29 @@ public class UsuarioEntity implements Serializable {
     @Column(name = "password", nullable = false, length = 255)
     private String password;
 
+    @JsonIgnore
+    @ToString.Exclude
+    @Column(name = "totp_secreto_cifrado", columnDefinition = "TEXT")
+    private String totpSecretoCifrado;
+
+    @JsonIgnore
+    @Column(name = "totp_enrolado", nullable = false)
+    @Builder.Default
+    private Boolean totpEnrolado = false;
+
+    @JsonIgnore
+    @Column(name = "totp_ultimo_paso")
+    private Long totpUltimoPaso;
+
+    @JsonIgnore
+    @ToString.Exclude
+    @Column(name = "codigos_respaldo_hash", columnDefinition = "TEXT")
+    private String codigosRespaldoHash;
+
+    @Column(name = "rol", length = 30, nullable = false)
+    @Builder.Default
+    private String rol = "USER";
+
     @Column(name = "activo", nullable = false)
     @Builder.Default
     private Boolean activo = true;

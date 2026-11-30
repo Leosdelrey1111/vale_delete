@@ -76,15 +76,15 @@ class ProductoControllerTest {
     }
 
     @Test
-    @DisplayName("GET /productos debe responder 401 Unauthorized cuando ocurre GestoPagoAuthException")
+    @DisplayName("GET /productos debe responder 502 Bad Gateway cuando ocurre GestoPagoAuthException")
     void testGetProductos_401_Unauthorized() throws Exception {
         when(productoService.obtenerListaProductos())
                 .thenThrow(new GestoPagoAuthException("Token no autorizado o expirado"));
 
         mockMvc.perform(get("/productos")
                         .contentType(MediaType.APPLICATION_JSON))
-                .andExpect(status().isUnauthorized())
-                .andExpect(jsonPath("$.codigo").value(401))
+                .andExpect(status().isBadGateway())
+                .andExpect(jsonPath("$.codigo").isString())
                 .andExpect(jsonPath("$.mensaje").value("Token no autorizado o expirado"));
     }
 
@@ -97,7 +97,7 @@ class ProductoControllerTest {
         mockMvc.perform(get("/productos")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isGatewayTimeout())
-                .andExpect(jsonPath("$.codigo").value(504));
+                .andExpect(jsonPath("$.codigo").isString());
     }
 
     @Test
@@ -109,7 +109,7 @@ class ProductoControllerTest {
         mockMvc.perform(get("/productos")
                         .contentType(MediaType.APPLICATION_JSON))
                 .andExpect(status().isBadGateway())
-                .andExpect(jsonPath("$.codigo").value(502))
+                .andExpect(jsonPath("$.codigo").isString())
                 .andExpect(jsonPath("$.mensaje").value("Error en respuesta externa"));
     }
 

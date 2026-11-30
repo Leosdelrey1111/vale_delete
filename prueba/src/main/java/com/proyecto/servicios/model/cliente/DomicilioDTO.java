@@ -43,25 +43,25 @@ public record DomicilioDTO(
 ) implements Serializable {
 
     public DomicilioDTO {
-        if (calle == null || calle.isBlank()) {
-            throw new IllegalArgumentException("La calle es obligatoria");
+        if (calle == null || calle.trim().isEmpty()) {
+            throw new IllegalArgumentException("La calle no puede estar vacía ni contener solo espacios");
         }
-        if (numeroExterior == null || numeroExterior.isBlank()) {
-            throw new IllegalArgumentException("El número exterior es obligatorio");
+        if (numeroExterior == null || numeroExterior.trim().isEmpty()) {
+            throw new IllegalArgumentException("El número exterior no puede estar vacío ni contener solo espacios");
         }
-        if (colonia == null || colonia.isBlank()) {
-            throw new IllegalArgumentException("La colonia es obligatoria");
+        if (colonia == null || colonia.trim().isEmpty()) {
+            throw new IllegalArgumentException("La colonia no puede estar vacía ni contener solo espacios");
         }
-        if (municipio == null || municipio.isBlank()) {
-            throw new IllegalArgumentException("El municipio o alcaldía es obligatorio");
+        if (municipio == null || municipio.trim().isEmpty()) {
+            throw new IllegalArgumentException("El municipio o alcaldía no puede estar vacío ni contener solo espacios");
         }
-        if (estado == null || estado.isBlank()) {
-            throw new IllegalArgumentException("El estado es obligatorio");
+        if (estado == null || estado.trim().isEmpty()) {
+            throw new IllegalArgumentException("El estado no puede estar vacío ni contener solo espacios");
         }
-        if (codigoPostal == null || !codigoPostal.matches("^\\d{5}$")) {
-            throw new IllegalArgumentException("El código postal debe contener exactamente 5 dígitos numéricos");
+        if (codigoPostal == null || !codigoPostal.trim().matches("^\\d{5}$")) {
+            throw new IllegalArgumentException("El código postal no puede contener solo espacios y debe contener exactamente 5 dígitos numéricos");
         }
-        if (pais == null || pais.isBlank()) {
+        if (pais == null || pais.trim().isEmpty()) {
             pais = "México";
         }
     }

@@ -113,7 +113,7 @@ class PagoControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest)))
                 .andExpect(status().isBadRequest())
-                .andExpect(jsonPath("$.codigo").value(400));
+                .andExpect(jsonPath("$.codigo").isString());
     }
 
     @Test
@@ -126,7 +126,7 @@ class PagoControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest)))
                 .andExpect(status().isForbidden())
-                .andExpect(jsonPath("$.codigo").value(403));
+                .andExpect(jsonPath("$.codigo").isString());
     }
 
     @Test
@@ -140,7 +140,7 @@ class PagoControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest)))
                 .andExpect(status().isConflict())
-                .andExpect(jsonPath("$.codigo").value(409));
+                .andExpect(jsonPath("$.codigo").isString());
     }
 
     @Test
@@ -154,7 +154,7 @@ class PagoControllerTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(objectMapper.writeValueAsString(validRequest)))
                 .andExpect(status().isGatewayTimeout())
-                .andExpect(jsonPath("$.codigo").value(504))
+                .andExpect(jsonPath("$.codigo").isString())
                 .andExpect(jsonPath("$.mensaje", containsString("PENDIENTE_CONCILIACION")));
     }
 

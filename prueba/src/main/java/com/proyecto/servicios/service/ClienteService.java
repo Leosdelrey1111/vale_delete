@@ -32,4 +32,12 @@ public interface ClienteService {
     ClienteResponse actualizarParcial(Integer id, ClientePatchRequest request);
 
     void bajaLogica(Integer id);
+
+    List<String> obtenerCatalogoColonias();
+
+    List<String> obtenerColoniasPorMunicipio(String municipio);
+
+    List<String> obtenerCatalogoOcupaciones();
+
+    com.proyecto.servicios.model.cliente.CodigoPostalInfoDTO consultarCodigoPostal(String codigoPostal);
 }

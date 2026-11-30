@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 225" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgHasani" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#4F46E5"/>
+      <stop offset="100%" stop-color="#312E81"/>
+    </linearGradient>
+  </defs>
+  <rect width="400" height="225" rx="12" fill="url(#bgHasani)"/>
+  <!-- Hasani Pay Shield / Payment Icon -->
+  <g transform="translate(200, 75)">
+    <polygon points="0,-32 28,-18 28,15 0,34 -28,15 -28,-18" fill="#4338CA" stroke="#818CF8" stroke-width="3"/>
+    <path d="M-10 2 L-2 10 L12 -6" fill="none" stroke="#34D399" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+  <text x="200" y="155" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="28" font-weight="900" fill="#FFFFFF" letter-spacing="2" text-anchor="middle">HASANI PAY</text>
+  <text x="200" y="185" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif" font-size="12" font-weight="600" fill="#A5B4FC" letter-spacing="1" text-anchor="middle">TRANSFERENCIAS Y PAGOS SENDTX</text>
+</svg>

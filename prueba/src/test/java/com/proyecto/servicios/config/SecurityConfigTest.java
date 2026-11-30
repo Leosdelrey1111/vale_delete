@@ -17,10 +17,9 @@ class SecurityConfigTest {
         SecurityConfig config = new SecurityConfig();
         PasswordEncoder encoder = config.passwordEncoder();
 
-        String encoded = encoder.encode("Segura123!");
-
+        String encoded = encoder.encode("1234");
         assertNotNull(encoded);
-        assertTrue(encoder.matches("Segura123!", encoded));
+        assertTrue(encoder.matches("1234", encoded));
         assertFalse(encoder.matches("Incorrecta1!", encoded));
     }
 

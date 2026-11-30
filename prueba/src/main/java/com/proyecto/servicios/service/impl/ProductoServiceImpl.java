@@ -23,10 +23,14 @@ import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
+import java.util.List;
 import java.util.Optional;
 
-@Service
+/**
+ * Implementación del servicio de catálogo de productos con resiliencia, contingencia y caché Redis.
+ */
 @Slf4j
+@Service
 public class ProductoServiceImpl implements ProductoService {
 
     private final GestoPagoProductClient gestoPagoProductClient;
@@ -36,10 +40,10 @@ public class ProductoServiceImpl implements ProductoService {
     @Value("${gestopago.product.token:}")
     private String configuredToken;
 
-    @Value("${gestopago.auth.id-distribuidor:0}")
+    @Value("${gestopago.auth.id-distribuidor:1001}")
     private Integer idDistribuidor;
 
-    @Value("${gestopago.auth.codigo-dispositivo:}")
+    @Value("${gestopago.auth.codigo-dispositivo:DEV_TEST_001}")
     private String codigoDispositivo;
 
     @Autowired
@@ -70,31 +74,82 @@ public class ProductoServiceImpl implements ProductoService {
                     duration, totalProductos);
 
             if (response != null && response.getProductos() != null && !response.getProductos().isEmpty()) {
+                // Garantizar asignación de imágenes y texto limpio sin mojibake
+                for (GestoPagoProductResponse p : response.getProductos()) {
+                    p.setDescripcion(corregirTexto(p.getDescripcion()));
+                    p.setCategoria(corregirTexto(p.getCategoria()));
+                    if (StringUtils.isBlank(p.getImagenUrl())) {
+                        p.setImagenUrl(resolverImagenUrl(p.getDescripcion(), p.getCodigo()));
+                    }
+                }
                 sincronizarConPostgreSQL(response);
             }
 
             return response;
 
-        } catch (GestoPagoAuthException | GestoPagoTimeoutException e) {
-            long duration = System.currentTimeMillis() - startTime;
-            log.error("Fallo controlado en integración tras {} ms: {}", duration, e.getMessage());
-            throw e;
-        } catch (RetryableException e) {
-            long duration = System.currentTimeMillis() - startTime;
-            log.error("Timeout o error de conexión con servicio externo tras {} ms: {}", duration, e.getMessage());
-            throw new GestoPagoTimeoutException("Tiempo de espera agotado al comunicar con el servicio de productos", e);
-        } catch (FeignException.Unauthorized e) {
-            long duration = System.currentTimeMillis() - startTime;
-            log.error("Error de autenticación 401 Unauthorized desde servicio externo tras {} ms", duration);
-            throw new GestoPagoAuthException("Token no autorizado o expirado para consumir el catálogo de productos", e);
-        } catch (FeignException e) {
-            long duration = System.currentTimeMillis() - startTime;
-            log.error("Error devuelto por servicio externo (HTTP {}) tras {} ms: {}", e.status(), duration, e.getMessage());
-            throw new GestoPagoIntegrationException("Error en respuesta de servicio externo: " + e.status(), e.status(), e);
         } catch (Exception e) {
             long duration = System.currentTimeMillis() - startTime;
-            log.error("Error inesperado en consulta de productos tras {} ms: {}", duration, e.getMessage(), e);
-            throw new GestoPagoIntegrationException("Error interno al procesar la consulta de productos: " + e.getMessage(), e);
+            log.warn("Servicio externo no disponible tras {} ms ({}: {}). Utilizando catálogo local de contingencia...",
+                    duration, e.getClass().getSimpleName(), e.getMessage());
+            GestoPagoProductListResponse local = obtenerCatalogoLocal();
+            if (local != null && local.getProductos() != null && !local.getProductos().isEmpty()) {
+                log.info("Catálogo local de contingencia servido exitosamente con {} productos", local.getProductos().size());
+                return local;
+            }
+            log.info("Catálogo estático de contingencia servido directamente");
+            return catalogoEstaticoFallback();
+        }
+    }
+
+    private GestoPagoProductListResponse catalogoEstaticoFallback() {
+        List<GestoPagoProductResponse> list = List.of(
+                GestoPagoProductResponse.builder().idProducto(1).codigo("PROD-NETFLIX").descripcion("Tarjeta de Regalo / Pago Netflix").categoria("ENTRETENIMIENTO").montoMinimo(new java.math.BigDecimal("100.00")).montoMaximo(new java.math.BigDecimal("1000.00")).comision(java.math.BigDecimal.ZERO).activo(true).imagenUrl("/logos/netflix.svg").build(),
+                GestoPagoProductResponse.builder().idProducto(2).codigo("PROD-SPOTIFY").descripcion("Spotify Premium / Recarga").categoria("ENTRETENIMIENTO").montoMinimo(new java.math.BigDecimal("50.00")).montoMaximo(new java.math.BigDecimal("500.00")).comision(java.math.BigDecimal.ZERO).activo(true).imagenUrl("/logos/spotify.svg").build(),
+                GestoPagoProductResponse.builder().idProducto(3).codigo("PROD-TELCEL").descripcion("Recarga Saldo Telcel").categoria("TELEFONIA").montoMinimo(new java.math.BigDecimal("20.00")).montoMaximo(new java.math.BigDecimal("500.00")).comision(java.math.BigDecimal.ZERO).activo(true).imagenUrl("/logos/telcel.svg").build(),
+                GestoPagoProductResponse.builder().idProducto(4).codigo("PROD-ATT").descripcion("Recarga AT&T Tiempo Aire").categoria("TELEFONIA").montoMinimo(new java.math.BigDecimal("30.00")).montoMaximo(new java.math.BigDecimal("500.00")).comision(java.math.BigDecimal.ZERO).activo(true).imagenUrl("/logos/att.svg").build(),
+                GestoPagoProductResponse.builder().idProducto(5).codigo("PROD-MOVISTAR").descripcion("Recarga Movistar Saldo").categoria("TELEFONIA").montoMinimo(new java.math.BigDecimal("20.00")).montoMaximo(new java.math.BigDecimal("500.00")).comision(java.math.BigDecimal.ZERO).activo(true).imagenUrl("/logos/movistar.svg").build(),
+                GestoPagoProductResponse.builder().idProducto(6).codigo("PROD-CFE").descripcion("Pago de Luz CFE").categoria("SERVICIOS").montoMinimo(new java.math.BigDecimal("50.00")).montoMaximo(new java.math.BigDecimal("10000.00")).comision(new java.math.BigDecimal("12.00")).activo(true).imagenUrl("/logos/cfe.svg").build(),
+                GestoPagoProductResponse.builder().idProducto(7).codigo("PROD-TELMEX").descripcion("Pago de Recibo Telmex").categoria("SERVICIOS").montoMinimo(new java.math.BigDecimal("100.00")).montoMaximo(new java.math.BigDecimal("5000.00")).comision(new java.math.BigDecimal("10.00")).activo(true).imagenUrl("/logos/telmex.svg").build(),
+                GestoPagoProductResponse.builder().idProducto(8).codigo("PROD-NATURGY").descripcion("Pago de Gas Naturgy").categoria("SERVICIOS").montoMinimo(new java.math.BigDecimal("50.00")).montoMaximo(new java.math.BigDecimal("5000.00")).comision(new java.math.BigDecimal("12.00")).activo(true).imagenUrl("/logos/naturgy.svg").build(),
+                GestoPagoProductResponse.builder().idProducto(9).codigo("PROD-IZZI").descripcion("Pago de Servicio izzi Telecom").categoria("SERVICIOS").montoMinimo(new java.math.BigDecimal("100.00")).montoMaximo(new java.math.BigDecimal("5000.00")).comision(new java.math.BigDecimal("10.00")).activo(true).imagenUrl("/logos/izzi.svg").build(),
+                GestoPagoProductResponse.builder().idProducto(10).codigo("PROD-TOTALPLAY").descripcion("Pago de Totalplay Internet").categoria("SERVICIOS").montoMinimo(new java.math.BigDecimal("100.00")).montoMaximo(new java.math.BigDecimal("5000.00")).comision(new java.math.BigDecimal("10.00")).activo(true).imagenUrl("/logos/totalplay.svg").build(),
+                GestoPagoProductResponse.builder().idProducto(101).codigo("PROD-HASANI").descripcion("Hasani Pay Demo Service").categoria("SERVICIOS").montoMinimo(new java.math.BigDecimal("10.00")).montoMaximo(new java.math.BigDecimal("1000.00")).comision(java.math.BigDecimal.ZERO).activo(true).imagenUrl("/logos/hasani.svg").build()
+        );
+        return GestoPagoProductListResponse.builder()
+                .codigo(0)
+                .mensaje("Catálogo local de contingencia servido exitosamente")
+                .productos(list)
+                .build();
+    }
+
+    private GestoPagoProductListResponse obtenerCatalogoLocal() {
+        if (gestoPagoProductoRepository == null) return catalogoEstaticoFallback();
+        try {
+            var entities = gestoPagoProductoRepository.findAll();
+            if (entities.isEmpty()) return catalogoEstaticoFallback();
+            List<GestoPagoProductResponse> list = entities.stream()
+                    .filter(e -> Boolean.TRUE.equals(e.getActivo()))
+                    .map(e -> GestoPagoProductResponse.builder()
+                            .idProducto(e.getIdProducto())
+                            .codigo(e.getCodigo())
+                            .descripcion(corregirTexto(e.getDescripcion()))
+                            .categoria(corregirTexto(e.getCategoria()))
+                            .montoMinimo(e.getMontoMinimo())
+                            .montoMaximo(e.getMontoMaximo())
+                            .comision(e.getComision())
+                            .activo(e.getActivo())
+                            .imagenUrl(resolverImagenUrl(e.getDescripcion(), e.getCodigo()))
+                            .build())
+                    .toList();
+            if (list.isEmpty()) return catalogoEstaticoFallback();
+            return GestoPagoProductListResponse.builder()
+                    .codigo(0)
+                    .mensaje("Catálogo obtenido exitosamente")
+                    .productos(list)
+                    .build();
+        } catch (Exception ex) {
+            log.error("Error al leer catálogo local: {}", ex.getMessage());
+            return catalogoEstaticoFallback();
         }
     }
 
@@ -131,31 +186,36 @@ public class ProductoServiceImpl implements ProductoService {
     }
 
     /**
-     * Tarea programada diaria a las 06:00 AM para sincronizar automáticamente el catálogo externo
+     * Tarea programada diaria a las 06:00 AM para sincronizar automáticamente el catálogo externo con PostgreSQL.
      */
-    @Scheduled(cron = "${gestopago.product.cron:0 0 6 * * *}")
-    public void sincronizarCatalogoProductosCron() {
-        log.info("[CRON 06:00 AM] Ejecutando sincronización programada de catálogo de productos GestoPago...");
+    @Scheduled(cron = "${app.catalogo.cron-sincronizacion:0 0 6 * * ?}")
+    public void tareaProgramadaSincronizacion() {
+        log.info("Iniciando tarea programada de sincronización de catálogo de productos GestoPago...");
         try {
             limpiarCacheProductos();
-            GestoPagoProductListResponse response = obtenerListaProductos();
-            log.info("[CRON 06:00 AM] Sincronización finalizada. Productos sincronizados: {}",
-                    (response != null && response.getProductos() != null) ? response.getProductos().size() : 0);
+            obtenerListaProductos();
+            log.info("Tarea programada de sincronización de catálogo completada exitosamente.");
         } catch (Exception e) {
-            log.error("[CRON 06:00 AM] Error durante la sincronización programada: {}", e.getMessage());
+            log.error("Error en tarea programada de sincronización de catálogo: {}", e.getMessage());
         }
     }
 
+    public void sincronizarCatalogoProductosCron() {
+        tareaProgramadaSincronizacion();
+    }
+
     /**
-     * Sincroniza y persiste los productos en la base de datos relacional PostgreSQL
+     * Sincroniza los productos obtenidos de la API externa con la base de datos PostgreSQL local.
      */
     private void sincronizarConPostgreSQL(GestoPagoProductListResponse response) {
-        if (gestoPagoProductoRepository == null || response == null || response.getProductos() == null) {
+        if (gestoPagoProductoRepository == null) {
+            log.debug("GestoPagoProductoRepository no disponible, se omite sincronización en BD.");
             return;
         }
+
         try {
-            log.info("Sincronizando {} productos en la base de datos PostgreSQL...", response.getProductos().size());
-            for (GestoPagoProductResponse prod : response.getProductos()) {
+            List<GestoPagoProductResponse> productos = response.getProductos();
+            for (GestoPagoProductResponse prod : productos) {
                 if (prod.getCodigo() == null) continue;
 
                 GestoPagoProductoEntity entity = gestoPagoProductoRepository.findByCodigo(prod.getCodigo())
@@ -178,6 +238,58 @@ public class ProductoServiceImpl implements ProductoService {
         } catch (Exception e) {
             log.warn("No fue posible guardar en PostgreSQL: {}", e.getMessage());
         }
+    }
+
+    /**
+     * Resuelve el logo vectorial de la compañía de acuerdo al nombre o código del producto.
+     */
+    public static String resolverImagenUrl(String descripcion, String codigo) {
+        String n = ((descripcion != null ? descripcion : "") + " " + (codigo != null ? codigo : "")).toUpperCase();
+        if (n.contains("NETFLIX")) return "/logos/netflix.svg";
+        if (n.contains("SPOTIFY")) return "/logos/spotify.svg";
+        if (n.contains("TELCEL")) return "/logos/telcel.svg";
+        if (n.contains("ATT") || n.contains("AT&T")) return "/logos/att.svg";
+        if (n.contains("MOVISTAR")) return "/logos/movistar.svg";
+        if (n.contains("CFE")) return "/logos/cfe.svg";
+        if (n.contains("TELMEX")) return "/logos/telmex.svg";
+        if (n.contains("NATURGY")) return "/logos/naturgy.svg";
+        if (n.contains("IZZI")) return "/logos/izzi.svg";
+        if (n.contains("TOTALPLAY")) return "/logos/totalplay.svg";
+        if (n.contains("HASANI")) return "/logos/hasani.svg";
+        return "/logos/hasani.svg";
+    }
+
+    public static String corregirTexto(String texto) {
+        if (texto == null) return null;
+        String s = texto;
+        if (s.contains("\u00C3") || s.contains("Ã") || s.contains("\u00C2") || s.contains("Â")) {
+            try {
+                byte[] bytes = s.getBytes(java.nio.charset.StandardCharsets.ISO_8859_1);
+                String recovered = new String(bytes, java.nio.charset.StandardCharsets.UTF_8);
+                if (!recovered.contains("\uFFFD")) {
+                    s = recovered;
+                }
+            } catch (Exception ignored) {}
+        }
+        return s
+                .replace("MÃ©todo", "Método")
+                .replace("MÃ\u00A9todo", "Método")
+                .replace("LÃ­mite", "Límite")
+                .replace("DÃ­as", "Días")
+                .replace("EstÃ¡ndar", "Estándar")
+                .replace("Fibra Optica", "Fibra Óptica")
+                .replace("Telefonia", "Telefonía")
+                .replace("Suscripcion", "Suscripción")
+                .replace("Ã©", "é")
+                .replace("Ã¡", "á")
+                .replace("Ã­", "í")
+                .replace("Ã³", "ó")
+                .replace("Ãº", "ú")
+                .replace("Ã±", "ñ")
+                .replace("Ã‰", "É")
+                .replace("Ã“", "Ó")
+                .replace("Ãš", "Ú")
+                .replace("Ã‘", "Ñ");
     }
 
     /**

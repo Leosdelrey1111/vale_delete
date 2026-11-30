@@ -55,6 +55,15 @@ class UsuarioServiceImplTest {
     @Mock
     private SecurityConfig securityConfig;
 
+    @Mock
+    private com.proyecto.servicios.service.SessionManagerService sessionManagerService;
+
+    @Mock
+    private com.proyecto.servicios.service.CodigoTemporalService codigoTemporalService;
+
+    @Mock
+    private com.proyecto.servicios.service.EmailService emailService;
+
     @InjectMocks
     private UsuarioServiceImpl usuarioService;
 
@@ -101,12 +110,18 @@ class UsuarioServiceImplTest {
 
         when(usuarioRepository.findByCorreo("mariana.hernandez@example.com")).thenReturn(Optional.of(usuarioActivo));
         when(passwordEncoder.matches("Segura123!", "$2a$10$hashedPassword")).thenReturn(true);
-        when(securityConfig.generarToken(anyString(), any(), any())).thenReturn("mocked.jwt.token");
+        when(sessionManagerService.tieneSesionActiva(10)).thenReturn(false);
+        when(sessionManagerService.crearReto2FA(anyString(), any(), any(), anyString())).thenReturn("challenge-1");
+        when(codigoTemporalService.generar(anyString(), any())).thenReturn("123456");
 
         LoginResponse response = usuarioService.login(request);
 
         assertNotNull(response);
-        assertEquals("mocked.jwt.token", response.getToken());
+        assertTrue(response.getRequiere2fa());
+        assertNull(response.getToken());
+        assertEquals("challenge-1", response.getChallengeId());
+        assertFalse(response.getMensaje().contains("123456"));
+        verify(emailService).enviar(eq("mariana.hernandez@example.com"), anyString(), contains("123456"));
         assertEquals("mariana.hernandez@example.com", response.getCorreo());
     }
 

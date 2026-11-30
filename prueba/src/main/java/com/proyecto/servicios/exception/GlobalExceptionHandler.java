@@ -1,6 +1,6 @@
 package com.proyecto.servicios.exception;
 
-import com.proyecto.servicios.model.GenericResponse;
+import com.proyecto.servicios.model.ErrorResponse;
 import feign.FeignException;
 import feign.RetryableException;
 import jakarta.validation.ConstraintViolation;
@@ -9,56 +9,73 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.dao.CannotAcquireLockException;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.PessimisticLockingFailureException;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+/**
+ * Manejo centralizado de errores con el cuerpo estandar
+ * {codigo, mensaje, timestamp, detalles}. Nunca expone stack traces, SQL ni secretos.
+ */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
+    @ExceptionHandler(ApiException.class)
+    public ResponseEntity<ErrorResponse> handleApi(ApiException ex) {
+        log.warn("Error de API {} ({}): {}", ex.getCodigo(), ex.getStatus().value(), sanitizar(ex.getMessage()));
+        ResponseEntity.BodyBuilder builder = ResponseEntity.status(ex.getStatus());
+        if (ex instanceof DemasiadasSolicitudesException d) {
+            builder.header(HttpHeaders.RETRY_AFTER, String.valueOf(d.getRetryAfterSegundos()));
+        }
+        return builder.body(ErrorResponse.of(ex.getCodigo(), sanitizar(ex.getMessage()), ex.getDetalles()));
+    }
+
     @ExceptionHandler(TransaccionPendienteConciliacionException.class)
-    public ResponseEntity<GenericResponse> handlePendienteConciliacion(TransaccionPendienteConciliacionException ex) {
+    public ResponseEntity<ErrorResponse> handlePendienteConciliacion(TransaccionPendienteConciliacionException ex) {
         log.error("Transacción PENDIENTE_CONCILIACION (Folio={}): {}", ex.getFolioInterno(), sanitizar(ex.getMessage()));
-        return build(HttpStatus.GATEWAY_TIMEOUT, ex.getMessage());
+        return build(HttpStatus.GATEWAY_TIMEOUT, "PENDIENTE_CONCILIACION", ex.getMessage());
     }
 
     @ExceptionHandler(GestoPagoAuthException.class)
-    public ResponseEntity<GenericResponse> handleGestoPagoAuth(GestoPagoAuthException ex) {
+    public ResponseEntity<ErrorResponse> handleGestoPagoAuth(GestoPagoAuthException ex) {
         log.error("Error de autenticación en servicio externo: {}", sanitizar(ex.getMessage()));
-        return build(HttpStatus.UNAUTHORIZED, ex.getMessage());
+        // 502 (no 401) para que los clientes no lo confundan con una sesión expirada del usuario
+        return build(HttpStatus.BAD_GATEWAY, "ERROR_UPSTREAM", ex.getMessage());
     }
 
     @ExceptionHandler({GestoPagoTimeoutException.class, RetryableException.class})
-    public ResponseEntity<GenericResponse> handleTimeouts(Exception ex) {
+    public ResponseEntity<ErrorResponse> handleTimeouts(Exception ex) {
         log.error("Timeout al comunicar con servicio externo: {}", sanitizar(ex.getMessage()));
-        return build(HttpStatus.GATEWAY_TIMEOUT, "Tiempo de espera agotado al conectar con el servicio externo");
+        return build(HttpStatus.GATEWAY_TIMEOUT, "ERROR_UPSTREAM", "Tiempo de espera agotado al conectar con el servicio externo");
     }
 
     @ExceptionHandler(GestoPagoIntegrationException.class)
-    public ResponseEntity<GenericResponse> handleGestoPagoIntegration(GestoPagoIntegrationException ex) {
+    public ResponseEntity<ErrorResponse> handleGestoPagoIntegration(GestoPagoIntegrationException ex) {
         log.error("Error de integración externa (código={}): {}", ex.getCodigo(), sanitizar(ex.getMessage()));
-        int code = ex.getCodigo() != null ? ex.getCodigo() : HttpStatus.BAD_GATEWAY.value();
-        return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(new GenericResponse(code, sanitizar(ex.getMessage())));
+        return build(HttpStatus.BAD_GATEWAY, "ERROR_UPSTREAM", ex.getMessage());
     }
 
     @ExceptionHandler(FeignException.Unauthorized.class)
-    public ResponseEntity<GenericResponse> handleFeignUnauthorized(FeignException.Unauthorized ex) {
+    public ResponseEntity<ErrorResponse> handleFeignUnauthorized(FeignException.Unauthorized ex) {
         log.error("Error 401 Unauthorized desde servicio externo");
-        return build(HttpStatus.UNAUTHORIZED, "Credenciales o Bearer Token no autorizados para el servicio externo");
+        return build(HttpStatus.BAD_GATEWAY, "ERROR_UPSTREAM", "Credenciales o Bearer Token no autorizados para el servicio externo");
     }
 
     @ExceptionHandler(FeignException.class)
-    public ResponseEntity<GenericResponse> handleFeignException(FeignException ex) {
+    public ResponseEntity<ErrorResponse> handleFeignException(FeignException ex) {
         log.error("Error en invocación Feign: status={}", ex.status());
-        HttpStatus status = HttpStatus.resolve(ex.status());
-        HttpStatus resolved = status != null ? status : HttpStatus.BAD_GATEWAY;
-        int code = ex.status() > 0 ? ex.status() : HttpStatus.BAD_GATEWAY.value();
-        return ResponseEntity.status(resolved).body(new GenericResponse(code, "Error al procesar la respuesta del servicio externo: " + ex.status()));
+        return build(HttpStatus.BAD_GATEWAY, "ERROR_UPSTREAM", "Error al procesar la respuesta del servicio externo: " + ex.status());
     }
 
     @ExceptionHandler({
@@ -67,9 +84,9 @@ public class GlobalExceptionHandler {
             CorreoDuplicadoException.class,
             TransaccionDuplicadaException.class
     })
-    public ResponseEntity<GenericResponse> handleDuplicados(RuntimeException ex) {
+    public ResponseEntity<ErrorResponse> handleDuplicados(RuntimeException ex) {
         log.warn("Conflicto por duplicidad: {}", sanitizar(ex.getMessage()));
-        return build(HttpStatus.CONFLICT, ex.getMessage());
+        return build(HttpStatus.CONFLICT, "CONFLICTO", ex.getMessage());
     }
 
     @ExceptionHandler({
@@ -78,9 +95,9 @@ public class GlobalExceptionHandler {
             ObjectOptimisticLockingFailureException.class,
             DataIntegrityViolationException.class
     })
-    public ResponseEntity<GenericResponse> handleConcurrencyAndIntegrity(Exception ex) {
+    public ResponseEntity<ErrorResponse> handleConcurrencyAndIntegrity(Exception ex) {
         log.warn("Conflicto de concurrencia o unicidad: {}", ex.getClass().getSimpleName());
-        return build(HttpStatus.CONFLICT, "Operación simultánea o duplicada detectada sobre la cuenta. Intente nuevamente.");
+        return build(HttpStatus.CONFLICT, "CONFLICTO", "Operación simultánea o duplicada detectada sobre la cuenta. Intente nuevamente.");
     }
 
     @ExceptionHandler({
@@ -89,21 +106,26 @@ public class GlobalExceptionHandler {
             UsuarioNotFoundException.class,
             ProductoNoEncontradoException.class
     })
-    public ResponseEntity<GenericResponse> handleNotFound(RuntimeException ex) {
+    public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException ex) {
         log.warn("Recurso no encontrado: {}", sanitizar(ex.getMessage()));
-        return build(HttpStatus.NOT_FOUND, ex.getMessage());
+        return build(HttpStatus.NOT_FOUND, "NO_ENCONTRADO", ex.getMessage());
+    }
+
+    @ExceptionHandler(NoResourceFoundException.class)
+    public ResponseEntity<ErrorResponse> handleNoResource(NoResourceFoundException ex) {
+        return build(HttpStatus.NOT_FOUND, "NO_ENCONTRADO", "Recurso no encontrado");
     }
 
     @ExceptionHandler({UsuarioInactivoException.class, OperacionNoAutorizadaException.class})
-    public ResponseEntity<GenericResponse> handleForbidden(RuntimeException ex) {
+    public ResponseEntity<ErrorResponse> handleForbidden(RuntimeException ex) {
         log.warn("Acceso denegado: {}", sanitizar(ex.getMessage()));
-        return build(HttpStatus.FORBIDDEN, ex.getMessage());
+        return build(HttpStatus.FORBIDDEN, "PROHIBIDO", ex.getMessage());
     }
 
     @ExceptionHandler(CredencialesInvalidasException.class)
-    public ResponseEntity<GenericResponse> handleCredencialesInvalidas(CredencialesInvalidasException ex) {
-        log.warn("Credenciales inválidas: {}", sanitizar(ex.getMessage()));
-        return build(HttpStatus.UNAUTHORIZED, ex.getMessage());
+    public ResponseEntity<ErrorResponse> handleCredencialesInvalidas(CredencialesInvalidasException ex) {
+        log.warn("Credenciales inválidas");
+        return build(HttpStatus.UNAUTHORIZED, "CREDENCIALES_INVALIDAS", ex.getMessage());
     }
 
     @ExceptionHandler({
@@ -113,42 +135,57 @@ public class GlobalExceptionHandler {
             ClienteBusinessException.class,
             IllegalArgumentException.class
     })
-    public ResponseEntity<GenericResponse> handleBadRequest(RuntimeException ex) {
+    public ResponseEntity<ErrorResponse> handleBadRequest(RuntimeException ex) {
         log.warn("Validación o regla de negocio no cumplida: {}", sanitizar(ex.getMessage()));
-        return build(HttpStatus.BAD_REQUEST, ex.getMessage());
+        return build(HttpStatus.BAD_REQUEST, "VALIDACION", ex.getMessage());
     }
 
     @ExceptionHandler(ConstraintViolationException.class)
-    public ResponseEntity<GenericResponse> handleConstraintViolation(ConstraintViolationException ex) {
+    public ResponseEntity<ErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
         String msg = ex.getConstraintViolations().stream()
                 .findFirst().map(ConstraintViolation::getMessage).orElse("Parámetros de entrada inválidos");
-        return build(HttpStatus.BAD_REQUEST, msg);
+        return build(HttpStatus.BAD_REQUEST, "VALIDACION", msg);
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
-    public ResponseEntity<GenericResponse> handleNotReadable(HttpMessageNotReadableException ex) {
+    public ResponseEntity<ErrorResponse> handleNotReadable(HttpMessageNotReadableException ex) {
         Throwable root = ex.getMostSpecificCause();
         String msg = (root instanceof IllegalArgumentException && root.getMessage() != null)
                 ? root.getMessage() : "Formato o datos de petición inválidos";
-        return build(HttpStatus.BAD_REQUEST, msg);
+        return build(HttpStatus.BAD_REQUEST, "VALIDACION", msg);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<GenericResponse> handleValidation(MethodArgumentNotValidException ex) {
+    public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
         String msg = ex.getBindingResult().getFieldErrors().stream()
                 .findFirst().map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .orElse("Parámetros de entrada inválidos");
-        return build(HttpStatus.BAD_REQUEST, msg);
+        return build(HttpStatus.BAD_REQUEST, "VALIDACION", msg);
+    }
+
+    @ExceptionHandler(MissingRequestHeaderException.class)
+    public ResponseEntity<ErrorResponse> handleMissingHeader(MissingRequestHeaderException ex) {
+        return build(HttpStatus.BAD_REQUEST, "VALIDACION", "Falta la cabecera obligatoria: " + ex.getHeaderName());
+    }
+
+    @ExceptionHandler({MissingServletRequestParameterException.class, MethodArgumentTypeMismatchException.class})
+    public ResponseEntity<ErrorResponse> handleParametros(Exception ex) {
+        return build(HttpStatus.BAD_REQUEST, "VALIDACION", "Parámetros de la solicitud inválidos");
+    }
+
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMetodo(HttpRequestMethodNotSupportedException ex) {
+        return build(HttpStatus.METHOD_NOT_ALLOWED, "VALIDACION", "Método HTTP no soportado");
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<GenericResponse> handleGeneric(Exception ex) {
+    public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
         log.error("Error no controlado: {}", ex.getClass().getSimpleName());
-        return build(HttpStatus.INTERNAL_SERVER_ERROR, "Ocurrió un error interno al procesar la solicitud");
+        return build(HttpStatus.INTERNAL_SERVER_ERROR, "ERROR_INTERNO", "Ocurrió un error interno al procesar la solicitud");
     }
 
-    private ResponseEntity<GenericResponse> build(HttpStatus status, String mensaje) {
-        return ResponseEntity.status(status).body(new GenericResponse(status.value(), sanitizar(mensaje)));
+    private ResponseEntity<ErrorResponse> build(HttpStatus status, String codigo, String mensaje) {
+        return ResponseEntity.status(status).body(ErrorResponse.of(codigo, sanitizar(mensaje)));
     }
 
     private String sanitizar(String mensaje) {
@@ -156,6 +193,6 @@ public class GlobalExceptionHandler {
         return mensaje
                 .replaceAll("(?i)Bearer\\s+[A-Z0-9\\-._~+/]+=*", "Bearer [REDACTED]")
                 .replaceAll("(?i)GP-JWT-[A-Z0-9\\-]+", "[REDACTED_TOKEN]")
-                .replaceAll("(?i)(password|pin|token|secret)=([^,\\s&]+)", "$1=[REDACTED]");
+                .replaceAll("(?i)(password|pin|token|secret|otp)=([^,\\s&]+)", "$1=[REDACTED]");
     }
 }

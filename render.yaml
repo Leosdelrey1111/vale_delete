@@ -3,11 +3,12 @@ services:
   - type: web
     name: gestopago-app
     runtime: docker
-    rootDir: prueba
     dockerfilePath: Dockerfile
     plan: free
     healthCheckPath: /actuator/health
     envVars:
+      - key: PORT
+        value: "8088"
       - key: DATABASE_URL
         fromDatabase:
           name: gestopago-db

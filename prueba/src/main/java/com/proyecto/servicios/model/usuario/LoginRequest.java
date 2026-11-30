@@ -17,18 +17,38 @@ public record LoginRequest(
 
         @NotBlank(message = "La contraseña es obligatoria")
         @Schema(description = "Contraseña de acceso", example = "Segura123!")
-        String password
+        String password,
+
+        @Schema(description = "Plataforma de acceso: WEB o MOBILE", example = "WEB")
+        String plataforma,
+
+        @Schema(description = "Confirma el cierre de la sesión activa en otra plataforma")
+        Boolean forzarCierreSesion
 ) implements Serializable {
 
+    public LoginRequest(String correo, String password) {
+        this(correo, password, "WEB", false);
+    }
+
+    public LoginRequest(String correo, String password, String plataforma) {
+        this(correo, password, plataforma, false);
+    }
+
+    public boolean forzar() {
+        return Boolean.TRUE.equals(forzarCierreSesion);
+    }
+
     public LoginRequest {
-        if (correo == null || !correo.trim().matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
-            throw new IllegalArgumentException("El correo debe tener un formato válido");
+        if (correo == null || correo.trim().isEmpty() || !correo.trim().matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
+            throw new IllegalArgumentException("El correo no puede estar vacío ni contener solo espacios y debe tener un formato válido");
         }
-        if (password == null || password.isBlank()) {
-            throw new IllegalArgumentException("La contraseña es obligatoria");
+        if (password == null || password.trim().isEmpty()) {
+            throw new IllegalArgumentException("La contraseña no puede estar vacía ni contener solo espacios");
         }
+        plataforma = (plataforma != null && !plataforma.trim().isEmpty()) ? plataforma.trim().toUpperCase() : "WEB";
     }
 
     public String getCorreo() { return correo; }
     public String getPassword() { return password; }
+    public String getPlataforma() { return plataforma; }
 }

@@ -30,10 +30,13 @@ import java.util.List;
 public class ClienteController {
 
     private final ClienteService clienteService;
+    private final com.proyecto.servicios.service.RateLimiterService rateLimiterService;
 
     @Autowired
-    public ClienteController(ClienteService clienteService) {
+    public ClienteController(ClienteService clienteService,
+                             com.proyecto.servicios.service.RateLimiterService rateLimiterService) {
         this.clienteService = clienteService;
+        this.rateLimiterService = rateLimiterService;
     }
 
     @Operation(
@@ -49,10 +52,55 @@ public class ClienteController {
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE
     )
-    public ResponseEntity<ClienteResponse> registrarCliente(@Valid @RequestBody ClienteRegistroRequest request) {
+    public ResponseEntity<ClienteResponse> registrarCliente(
+            @Valid @RequestBody ClienteRegistroRequest request,
+            jakarta.servlet.http.HttpServletRequest http) {
+        if (rateLimiterService != null && http != null) {
+            rateLimiterService.verificarRegistro(http.getRemoteAddr());
+        }
         log.info("Petición recibida en POST /clientes para CURP: {}", request.getCurp());
         ClienteResponse response = clienteService.registrarCliente(request);
         return new ResponseEntity<>(response, HttpStatus.CREATED);
+    }
+
+    @Operation(summary = "Obtener catálogo dinámico de colonias")
+    @GetMapping(
+            value = "/colonias",
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<List<String>> obtenerColonias() {
+        return ResponseEntity.ok(clienteService.obtenerCatalogoColonias());
+    }
+
+    @Operation(summary = "Obtener todas las colonias que pertenecen a un municipio")
+    @GetMapping(
+            value = "/colonias/municipio/{municipio}",
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<List<String>> obtenerColoniasPorMunicipio(
+            @PathVariable("municipio") String municipio
+    ) {
+        return ResponseEntity.ok(clienteService.obtenerColoniasPorMunicipio(municipio));
+    }
+
+    @Operation(summary = "Obtener catálogo dinámico de ocupaciones")
+    @GetMapping(
+            value = "/ocupaciones",
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<List<String>> obtenerOcupaciones() {
+        return ResponseEntity.ok(clienteService.obtenerCatalogoOcupaciones());
+    }
+
+    @Operation(summary = "Consultar datos de domicilio por código postal")
+    @GetMapping(
+            value = "/codigo-postal/{cp}",
+            produces = MediaType.APPLICATION_JSON_VALUE
+    )
+    public ResponseEntity<com.proyecto.servicios.model.cliente.CodigoPostalInfoDTO> consultarCodigoPostal(
+            @PathVariable("cp") String cp
+    ) {
+        return ResponseEntity.ok(clienteService.consultarCodigoPostal(cp));
     }
 
     @Operation(summary = "Consultar un cliente por su identificador")

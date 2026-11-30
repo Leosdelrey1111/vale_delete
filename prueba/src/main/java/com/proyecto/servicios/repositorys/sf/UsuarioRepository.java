@@ -15,6 +15,10 @@ public interface UsuarioRepository extends JpaRepository<UsuarioEntity, Integer>
 
     Optional<UsuarioEntity> findByClienteId(Integer clienteId);
 
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("SELECT u FROM UsuarioEntity u WHERE u.id = :id")
+    Optional<UsuarioEntity> findByIdForUpdate(@org.springframework.data.repository.query.Param("id") Integer id);
+
     boolean existsByCorreo(String correo);
 
     List<UsuarioEntity> findByActivo(Boolean activo);

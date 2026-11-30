@@ -28,4 +28,15 @@ public interface PagoServicioService {
      * Consulta el estado actual de una transacción de pago de servicio por su ID interno.
      */
     PagoServicioResponse consultarEstadoTransaccion(Integer idTransaccion);
+
+    /**
+     * Consulta el historial de operaciones de una cuenta bancaria.
+     */
+    java.util.List<PagoServicioResponse> consultarHistorial(String numeroCuenta);
+
+    /**
+     * Realiza un depósito o abono a la cuenta bancaria (e.g. depósito automático diario SPEI),
+     * acreditando el saldo y registrando el movimiento oficial en el historial.
+     */
+    PagoServicioResponse realizarDeposito(String numeroCuenta, java.math.BigDecimal monto, String concepto);
 }

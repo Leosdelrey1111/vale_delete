@@ -69,7 +69,7 @@ class GestoPagoTokenControllerTest {
         mockMvc.perform(get("/gestopago/token")
                         .param("idDistribuidor", "2002")
                         .param("codigoDispositivo", "DEV_02"))
-                .andExpect(status().isUnauthorized());
+                .andExpect(status().isBadGateway());
     }
 
     @Test

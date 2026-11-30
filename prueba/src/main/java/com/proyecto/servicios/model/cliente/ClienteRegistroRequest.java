@@ -69,9 +69,8 @@ public record ClienteRegistroRequest(
         @Schema(description = "Correo electrónico único del cliente", example = "mariana.hernandez@example.com")
         String correo,
 
-        @NotBlank(message = "El teléfono móvil es obligatorio")
-        @Pattern(regexp = "^\\d{10}$", message = "El teléfono móvil debe contener exactamente 10 dígitos numéricos")
-        @Schema(description = "Teléfono celular a 10 dígitos", example = "5512345678")
+        @Pattern(regexp = "^(\\d{10})?$", message = "El teléfono móvil debe contener exactamente 10 dígitos numéricos")
+        @Schema(description = "Teléfono celular a 10 dígitos (opcional)", example = "5512345678")
         String telefonoMovil,
 
         @Pattern(regexp = "^(\\d{10})?$", message = "El teléfono alternativo debe contener exactamente 10 dígitos numéricos")
@@ -106,14 +105,23 @@ public record ClienteRegistroRequest(
 ) implements Serializable {
 
     public ClienteRegistroRequest {
-        if (nombre == null || nombre.isBlank()) {
-            throw new IllegalArgumentException("El nombre es obligatorio");
+        if (nombre == null || nombre.trim().isEmpty()) {
+            throw new IllegalArgumentException("El nombre no puede estar vacío ni contener solo espacios");
         }
-        if (apellidoPaterno == null || apellidoPaterno.isBlank()) {
-            throw new IllegalArgumentException("El apellido paterno es obligatorio");
+        if (nombre.trim().length() < 2) {
+            throw new IllegalArgumentException("El nombre debe tener al menos 2 letras");
         }
-        if (apellidoMaterno == null || apellidoMaterno.isBlank()) {
-            throw new IllegalArgumentException("El apellido materno es obligatorio");
+        if (apellidoPaterno == null || apellidoPaterno.trim().isEmpty()) {
+            throw new IllegalArgumentException("El apellido paterno no puede estar vacío ni contener solo espacios");
+        }
+        if (apellidoPaterno.trim().length() < 2) {
+            throw new IllegalArgumentException("El apellido paterno debe tener al menos 2 letras");
+        }
+        if (apellidoMaterno == null || apellidoMaterno.trim().isEmpty()) {
+            throw new IllegalArgumentException("El apellido materno no puede estar vacío ni contener solo espacios");
+        }
+        if (apellidoMaterno.trim().length() < 2) {
+            throw new IllegalArgumentException("El apellido materno debe tener al menos 2 letras");
         }
         if (fechaNacimiento == null) {
             throw new IllegalArgumentException("La fecha de nacimiento es obligatoria");
@@ -125,38 +133,38 @@ public record ClienteRegistroRequest(
         if (edad < 18) {
             throw new ClienteBusinessException("El cliente debe ser mayor de edad para registrarse (edad actual: " + edad + " años)");
         }
-        if (curp == null || !curp.trim().toUpperCase().matches("^[A-Z]{4}\\d{6}[HM][A-Z]{5}[A-Z0-9]\\d$")) {
-            throw new IllegalArgumentException("La CURP debe contener 18 caracteres en formato oficial mexicano");
+        if (curp == null || curp.trim().isEmpty() || !curp.trim().toUpperCase().matches("^[A-Z]{4}\\d{6}[HM][A-Z]{5}[A-Z0-9]\\d$")) {
+            throw new IllegalArgumentException("La CURP no puede contener solo espacios y debe cumplir 18 caracteres en formato oficial mexicano");
         }
-        if (rfc == null || !rfc.trim().toUpperCase().matches("^[A-Z&Ñ]{3,4}\\d{6}[A-V1-9][A-Z1-9][0-9A]$")) {
-            throw new IllegalArgumentException("El RFC debe contener 12 o 13 caracteres con formato oficial");
+        if (rfc == null || rfc.trim().isEmpty() || !rfc.trim().toUpperCase().matches("^[A-Z&Ñ]{3,4}\\d{6}[A-V1-9][A-Z1-9][0-9A]$")) {
+            throw new IllegalArgumentException("El RFC no puede contener solo espacios y debe contener 12 o 13 caracteres con formato oficial");
         }
-        if (sexo == null || sexo.isBlank()) {
-            throw new IllegalArgumentException("El sexo es obligatorio");
+        if (sexo == null || sexo.trim().isEmpty()) {
+            throw new IllegalArgumentException("El sexo es obligatorio y no puede contener solo espacios");
         }
-        if (estadoCivil == null || estadoCivil.isBlank()) {
-            throw new IllegalArgumentException("El estado civil es obligatorio");
+        if (estadoCivil == null || estadoCivil.trim().isEmpty()) {
+            throw new IllegalArgumentException("El estado civil es obligatorio y no puede contener solo espacios");
         }
-        if (correo == null || !correo.trim().matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
-            throw new IllegalArgumentException("El correo electrónico debe tener un formato válido");
+        if (correo == null || correo.trim().isEmpty() || !correo.trim().matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
+            throw new IllegalArgumentException("El correo electrónico no puede estar vacío ni contener solo espacios");
         }
-        if (telefonoMovil == null || !telefonoMovil.trim().matches("^\\d{10}$")) {
+        if (telefonoMovil != null && !telefonoMovil.isBlank() && !telefonoMovil.trim().matches("^\\d{10}$")) {
             throw new IllegalArgumentException("El teléfono móvil debe contener exactamente 10 dígitos numéricos");
         }
         if (domicilio == null) {
             throw new IllegalArgumentException("La información del domicilio es obligatoria");
         }
-        if (ocupacion == null || ocupacion.isBlank()) {
-            throw new IllegalArgumentException("La ocupación es obligatoria");
+        if (ocupacion == null || ocupacion.trim().isEmpty()) {
+            throw new IllegalArgumentException("La ocupación no puede estar vacía ni contener solo espacios");
         }
-        if (empresa == null || empresa.isBlank()) {
-            throw new IllegalArgumentException("La empresa es obligatoria");
+        if (empresa == null || empresa.trim().isEmpty()) {
+            throw new IllegalArgumentException("La empresa no puede estar vacía ni contener solo espacios");
         }
         if (ingresoMensual == null || ingresoMensual.compareTo(new BigDecimal("0.01")) < 0) {
             throw new IllegalArgumentException("El ingreso mensual debe ser mayor a cero");
         }
-        if (password == null || password.length() < 8) {
-            throw new IllegalArgumentException("La contraseña debe contener mínimo 8 caracteres");
+        if (password == null || password.trim().isEmpty() || password.length() < 8) {
+            throw new IllegalArgumentException("La contraseña no puede contener solo espacios y debe tener mínimo 8 caracteres");
         }
         if (saldoInicial != null && saldoInicial.compareTo(BigDecimal.ZERO) < 0) {
             throw new ClienteBusinessException("El saldo inicial no puede ser negativo");
@@ -164,7 +172,7 @@ public record ClienteRegistroRequest(
         if (saldoInicial == null) {
             saldoInicial = new BigDecimal("1000.00");
         }
-        if (nacionalidad == null || nacionalidad.isBlank()) {
+        if (nacionalidad == null || nacionalidad.trim().isEmpty()) {
             nacionalidad = "Mexicana";
         }
     }

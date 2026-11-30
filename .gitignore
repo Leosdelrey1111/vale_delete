@@ -11,4 +11,6 @@ dossier_builder/
 *.py
 *.png
 sample_*.json
+.appdata/
+
 

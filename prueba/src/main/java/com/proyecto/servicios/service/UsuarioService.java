@@ -12,6 +12,16 @@ public interface UsuarioService {
 
     LoginResponse login(LoginRequest request);
 
+    LoginResponse verificar2FA(com.proyecto.servicios.model.usuario.Verify2FARequest request);
+
+    void solicitarRecuperacionPassword(String correo);
+
+    void restablecerPassword(String correo, String codigo, String nuevaPassword);
+
+    boolean verificarSesionActiva(String token);
+
+    void cerrarSesion(String token);
+
     UsuarioResponse agregarUsuario(UsuarioCreacionRequest request);
 
     PageResponse<UsuarioResponse> consultarUsuariosConFiltroPaginados(String correo, Boolean activo, int page, int size);

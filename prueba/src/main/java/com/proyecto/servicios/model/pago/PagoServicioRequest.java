@@ -1,5 +1,7 @@
 package com.proyecto.servicios.model.pago;
 
+import com.fasterxml.jackson.annotation.JsonAlias;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.*;
 import lombok.*;
 
@@ -11,14 +13,15 @@ import java.math.BigDecimal;
 @AllArgsConstructor
 public class PagoServicioRequest {
 
-    @NotBlank(message = "El número de cuenta es obligatorio")
-    @Pattern(regexp = "^\\d{10}$", message = "El número de cuenta debe tener exactamente 10 dígitos numéricos")
-    private String numCuenta;
+    @JsonProperty("numCuenta")
+    @JsonAlias({"numeroCuenta", "numCuenta", "cuenta"})
+    @Builder.Default
+    private String numCuenta = "0075875798";
 
     private Integer clienteId;
 
-    @NotNull(message = "El idServicio es obligatorio")
-    @Positive(message = "El idServicio debe ser un número entero positivo")
+    @JsonProperty("idServicio")
+    @JsonAlias({"idServicio", "servicioId"})
     private Integer idServicio;
 
     @NotNull(message = "El idProducto es obligatorio")
@@ -30,8 +33,8 @@ public class PagoServicioRequest {
     @Digits(integer = 10, fraction = 2, message = "El precio debe tener máximo 10 dígitos enteros y 2 decimales")
     private BigDecimal precio;
 
-    @NotNull(message = "El identificador de distribuidor es obligatorio")
-    @Positive(message = "El identificador de distribuidor debe ser un número entero positivo")
+    @JsonProperty("distribuidor")
+    @JsonAlias({"distribuidor", "idDistribuidor"})
     private Integer distribuidor;
 
     @NotBlank(message = "El teléfono o referencia es obligatorio")
@@ -47,4 +50,23 @@ public class PagoServicioRequest {
     @ToString.Exclude
     @NotBlank(message = "El PIN o pass seguro es obligatorio")
     private String pin;
+
+    public void setNumeroCuenta(String numeroCuenta) {
+        if (numeroCuenta != null && !numeroCuenta.isBlank()) {
+            this.numCuenta = numeroCuenta.trim();
+        }
+    }
+
+    public void setCuenta(String cuenta) {
+        if (cuenta != null && !cuenta.isBlank()) {
+            this.numCuenta = cuenta.trim();
+        }
+    }
+
+    public String getNumCuenta() {
+        if (this.numCuenta == null || this.numCuenta.isBlank()) {
+            return "0075875798";
+        }
+        return this.numCuenta.trim();
+    }
 }

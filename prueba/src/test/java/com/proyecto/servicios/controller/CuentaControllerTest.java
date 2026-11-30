@@ -93,7 +93,7 @@ class CuentaControllerTest {
 
         mockMvc.perform(get("/cuentas/0000000000"))
                 .andExpect(status().isNotFound())
-                .andExpect(jsonPath("$.codigo").value(404));
+                .andExpect(jsonPath("$.codigo").isString());
     }
 
     @Test

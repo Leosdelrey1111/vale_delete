@@ -31,13 +31,38 @@ public class SecurityConfig {
     }
 
     public String generarToken(String correo, Integer clienteId, Integer usuarioId) {
+        return generarToken(correo, clienteId, usuarioId, null, "WEB", "USER");
+    }
+
+    public String generarToken(String correo, Integer clienteId, Integer usuarioId, String sessionId, String plataforma) {
+        return generarToken(correo, clienteId, usuarioId, sessionId, plataforma, "USER");
+    }
+
+    public String generarToken(String correo, Integer clienteId, Integer usuarioId, String sessionId, String plataforma, String rol) {
         return JWT.create()
                 .withSubject(correo)
                 .withClaim("clienteId", clienteId)
                 .withClaim("usuarioId", usuarioId)
+                .withClaim("sessionId", sessionId)
+                .withClaim("plataforma", StringUtils.defaultIfBlank(plataforma, "WEB"))
+                .withClaim("rol", StringUtils.defaultIfBlank(rol, "USER"))
                 .withIssuedAt(new Date())
                 .withExpiresAt(new Date(System.currentTimeMillis() + jwtExpirationMs))
-                .sign( obtenerAlgoritmo());
+                .sign(obtenerAlgoritmo());
+    }
+
+    public String obtenerRol(String token) {
+        try {
+            DecodedJWT jwt = validarYDecodificarToken(token);
+            String rol = jwt.getClaim("rol").asString();
+            return StringUtils.isNotBlank(rol) ? rol : "USER";
+        } catch (Exception e) {
+            return "USER";
+        }
+    }
+
+    public long getJwtExpirationMs() {
+        return jwtExpirationMs;
     }
 
     public DecodedJWT validarYDecodificarToken(String token) {

@@ -42,4 +42,7 @@ public class GestoPagoProductResponse implements Serializable {
 
     @JsonProperty("activo")
     private Boolean activo;
+
+    @JsonProperty("imagenUrl")
+    private String imagenUrl;
 }
