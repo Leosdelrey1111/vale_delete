@@ -177,8 +177,8 @@ class ClienteServiceImplTest {
     void testRegistrarCliente_Exito() {
         when(clienteRepository.existsByCurp(anyString())).thenReturn(false);
         when(clienteRepository.existsByRfc(anyString())).thenReturn(false);
-        when(clienteRepository.existsByCorreo(anyString())).thenReturn(false);
-        when(usuarioRepository.existsByCorreo(anyString())).thenReturn(false);
+        when(clienteRepository.existsByCorreoIgnoreCase(anyString())).thenReturn(false);
+        when(usuarioRepository.existsByCorreoIgnoreCase(anyString())).thenReturn(false);
         when(domicilioRepository.save(any(DomicilioEntity.class))).thenReturn(domicilioEntity);
         when(clienteRepository.save(any(ClienteEntity.class))).thenReturn(clienteEntity);
         when(cuentaRepository.existsByNumeroCuenta(anyString())).thenReturn(false);
@@ -228,7 +228,7 @@ class ClienteServiceImplTest {
     void testRegistrarCliente_CorreoDuplicado() {
         when(clienteRepository.existsByCurp(anyString())).thenReturn(false);
         when(clienteRepository.existsByRfc(anyString())).thenReturn(false);
-        when(clienteRepository.existsByCorreo(anyString())).thenReturn(true);
+        when(clienteRepository.existsByCorreoIgnoreCase(anyString())).thenReturn(true);
 
         assertThrows(CorreoDuplicadoException.class,
                 () -> clienteService.registrarCliente(registroRequest));
