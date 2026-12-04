@@ -123,7 +123,43 @@ export function RegisterPage() {
   const [confirm, setConfirm] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [fieldWarnings, setFieldWarnings] = useState<Record<string, string>>({});
+  const [correoDuplicado, setCorreoDuplicado] = useState(false);
   const [pending, setPending] = useState(false);
+
+  useEffect(() => {
+    const mail = form.correo.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) {
+      setCorreoDuplicado(false);
+      return;
+    }
+    let cancel = false;
+    const timer = setTimeout(() => {
+      authService.checkDisponibilidad({ correo: mail })
+        .then((res) => {
+          if (cancel) return;
+          if (res.correoDisponible === false) {
+            setCorreoDuplicado(true);
+            setFieldWarnings((prev) => ({
+              ...prev,
+              correo: 'Este correo ya está registrado. Ingresa otro correo.',
+            }));
+          } else {
+            setCorreoDuplicado(false);
+            setFieldWarnings((prev) => {
+              if (prev.correo !== 'Este correo ya está registrado. Ingresa otro correo.') return prev;
+              const next = { ...prev };
+              delete next.correo;
+              return next;
+            });
+          }
+        })
+        .catch(() => {});
+    }, 350);
+    return () => {
+      cancel = true;
+      clearTimeout(timer);
+    };
+  }, [form.correo]);
   
   // Domicilio dinámico por Código Postal
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
@@ -429,6 +465,10 @@ export function RegisterPage() {
   async function onSubmit(ev: FormEvent) {
     ev.preventDefault();
     if (pending) return;
+    if (correoDuplicado) {
+      setError('Este correo electrónico ya está registrado. Ingresa otro correo.');
+      return;
+    }
     const parsed = schema.safeParse(form);
     const msg = firstError(parsed);
     if (msg) return setError(msg);
@@ -995,126 +1035,43 @@ export function RegisterPage() {
               {text('empresa', 'Empresa *', { maxLen: 100 })}
             </div>
 
-            {/* Tabulador Salarial Institucional */}
-            {(() => {
-              const currentVal = Number(form.ingresoMensual) || 0;
-              const tabs = [
-                { nivel: 'Nivel 1', label: 'Operativo', segmento: 'Estándar', rango: '$8k – $18k MXN', valor: '14000.00', beneficio: 'Tarjeta Débito Hasani y SPEI 24/7 sin comisiones', color: '#0284c7' },
-                { nivel: 'Nivel 2', label: 'Especialista', segmento: 'Plus', rango: '$18k – $35k MXN', valor: '26000.00', beneficio: 'Línea de Débito Ampliada y Retiros Libres Nacionales', color: '#2563eb' },
-                { nivel: 'Nivel 3', label: 'Profesional', segmento: 'Oro', rango: '$35k – $65k MXN', valor: '48000.00', beneficio: 'Rendimientos Diarios en Saldo y Atención Prioritaria', color: '#d97706' },
-                { nivel: 'Nivel 4', label: 'Gerencial', segmento: 'Platinum', rango: '$65k – $110k MXN', valor: '85000.00', beneficio: 'Ejecutivo Personal Hasani y Transferencias Multidivisa', color: '#7c3aed' },
-                { nivel: 'Nivel 5', label: 'Directivo', segmento: 'Black', rango: '$110k+ MXN', valor: '135000.00', beneficio: 'Banca Patrimonial, Asesoría Wealth y Acceso VIP', color: '#0f172a' },
-              ];
-
-              let activeTab = tabs[0];
-              if (currentVal >= 110000) activeTab = tabs[4];
-              else if (currentVal >= 65000) activeTab = tabs[3];
-              else if (currentVal >= 35000) activeTab = tabs[2];
-              else if (currentVal >= 18000) activeTab = tabs[1];
-
-              const sliderVal = currentVal <= 0 ? 45000 : Math.min(Math.max(currentVal, 8000), 150000);
-
-              return (
-                <div style={{ marginTop: '16px', background: '#f8fafc', padding: '18px', borderRadius: '14px', border: '1px solid #e2e8f0', boxShadow: '0 4px 10px rgba(15, 23, 42, 0.04)' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <div>
-                        <div style={{ fontWeight: 800, fontSize: '14px', color: '#0f172a' }}>
-                          Tabulador Salarial Institucional (CNBV / CONASAMI)
-                        </div>
-                        <div style={{ fontSize: '11px', color: '#64748b' }}>
-                          Parámetros normativos para perfilamiento de cuenta y beneficios
-                        </div>
-                      </div>
-                    </div>
-                    <div style={{ padding: '4px 10px', borderRadius: '20px', background: `${activeTab.color}15`, border: `1px solid ${activeTab.color}40`, color: activeTab.color, fontSize: '11px', fontWeight: 700 }}>
-                      {activeTab.label} · {activeTab.segmento}
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))', gap: '8px', marginBottom: '14px' }}>
-                    {tabs.map((tab) => {
-                      const activo = activeTab.label === tab.label;
-                      return (
-                        <button
-                          key={tab.label}
-                          type="button"
-                          onClick={() => setForm((f) => ({ ...f, ingresoMensual: tab.valor }))}
-                          style={{
-                            padding: '10px',
-                            borderRadius: '10px',
-                            border: activo ? '2px solid #2563eb' : '1px solid #cbd5e1',
-                            background: activo ? '#eff6ff' : '#ffffff',
-                            cursor: 'pointer',
-                            textAlign: 'left',
-                            transition: 'all 0.15s ease',
-                            boxShadow: activo ? '0 4px 12px rgba(37, 99, 235, 0.12)' : '0 1px 3px rgba(0,0,0,0.02)',
-                          }}
-                        >
-                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                            <span style={{ fontSize: '10px', fontWeight: 700, padding: '2px 5px', borderRadius: '4px', background: `${tab.color}18`, color: tab.color }}>
-                              {tab.nivel}
-                            </span>
-                            {activo && <span style={{ color: '#2563eb', fontSize: '12px', fontWeight: 700 }}>✓</span>}
-                          </div>
-                          <div style={{ fontWeight: 800, fontSize: '13px', color: activo ? '#1d4ed8' : '#0f172a' }}>
-                            {tab.label}
-                          </div>
-                          <div style={{ fontSize: '11px', color: '#64748b', marginTop: '1px' }}>
-                            {tab.rango}
-                          </div>
-                          <div style={{ marginTop: '6px', paddingTop: '4px', borderTop: '1px solid #f1f5f9' }}>
-                            <span style={{ fontSize: '9px', color: '#94a3b8', display: 'block' }}>Sugerido:</span>
-                            <span style={{ fontSize: '12px', fontWeight: 800, color: '#059669' }}>
-                              ${Number(tab.valor).toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN
-                            </span>
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {/* Interactive Slider */}
-                  <div style={{ background: '#ffffff', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '14px' }}>
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                      <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
-                        Ajuste dinámico con deslizador:
-                      </span>
-                      <span style={{ fontSize: '13px', fontWeight: 800, color: '#2563eb' }}>
-                        {currentVal > 0 ? `$${currentVal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN` : 'Sin definir'}
-                      </span>
-                    </div>
-                    <input
-                      type="range"
-                      min={8000}
-                      max={150000}
-                      step={1000}
-                      value={sliderVal}
-                      onChange={(e) => setForm((f) => ({ ...f, ingresoMensual: Number(e.target.value).toFixed(2) }))}
-                      style={{ width: '100%', accentColor: '#2563eb', cursor: 'pointer' }}
-                    />
-                    <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: '#94a3b8', marginTop: '2px' }}>
-                      <span>$8,000 (Inicial)</span>
-                      <span>$45,000 (Promedio)</span>
-                      <span>$150,000+ (Patrimonial)</span>
-                    </div>
-                  </div>
-
-                  {/* Beneficios Institucionales */}
-                  <div style={{ background: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '11px', color: '#334155' }}>
-                      <strong>Perfilamiento CNBV:</strong> {activeTab.label} ({activeTab.segmento}) · <strong>Beneficios:</strong> {activeTab.beneficio}
-                    </span>
-                  </div>
-
-                  {text('ingresoMensual', 'Ingreso mensual confirmado (MXN) *', {
-                    maxLen: 13,
-                    esMoneda: true,
-                    props: { inputMode: 'decimal', placeholder: 'Ej. 45000.00' }
-                  })}
-                </div>
-              );
-            })()}
+            {/* Rango de Ingreso Mensual */}
+            <div className="grid-2" style={{ marginTop: '12px' }}>
+              <div className="field">
+                <label htmlFor="rangoIngreso">Rango de Ingreso *</label>
+                <select
+                  id="rangoIngreso"
+                  value={
+                    ['5000.00', '11000.00', '22500.00', '40000.00', '75000.00', '150000.00'].includes(form.ingresoMensual)
+                      ? form.ingresoMensual
+                      : ''
+                  }
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (!val) return;
+                    setForm((f) => ({ ...f, ingresoMensual: val }));
+                    setFieldWarnings((prev) => {
+                      const next = { ...prev };
+                      delete next.ingresoMensual;
+                      return next;
+                    });
+                  }}
+                >
+                  <option value="">Selecciona un rango de ingreso…</option>
+                  <option value="5000.00">$0 - $7,500 MXN</option>
+                  <option value="11000.00">$7,501 - $15,000 MXN</option>
+                  <option value="22500.00">$15,001 - $30,000 MXN</option>
+                  <option value="40000.00">$30,001 - $50,000 MXN</option>
+                  <option value="75000.00">$50,001 - $100,000 MXN</option>
+                  <option value="150000.00">Más de $100,000 MXN</option>
+                </select>
+              </div>
+              {text('ingresoMensual', 'Ingreso mensual confirmado (MXN) *', {
+                maxLen: 13,
+                esMoneda: true,
+                props: { inputMode: 'decimal', placeholder: 'Ej. 22500.00' }
+              })}
+            </div>
 
             {/* Seguridad / Contraseñas */}
             <h3 style={{ fontSize: '15px', color: '#1e293b', marginTop: '18px', marginBottom: '10px' }}>

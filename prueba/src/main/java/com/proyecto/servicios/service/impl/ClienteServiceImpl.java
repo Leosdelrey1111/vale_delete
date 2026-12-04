@@ -96,7 +96,7 @@ public class ClienteServiceImpl implements ClienteService {
         if (clienteRepository.existsByRfc(rfc)) {
             throw new RfcDuplicadoException("Ya existe un cliente registrado con el RFC: " + rfc);
         }
-        if (clienteRepository.existsByCorreo(correo) || usuarioRepository.existsByCorreo(correo)) {
+        if (clienteRepository.existsByCorreoIgnoreCase(correo) || usuarioRepository.existsByCorreoIgnoreCase(correo)) {
             throw new CorreoDuplicadoException("Ya existe un cliente o usuario registrado con el correo: " + correo);
         }
 
@@ -1156,8 +1156,8 @@ public class ClienteServiceImpl implements ClienteService {
         Map<String, Boolean> resultado = new LinkedHashMap<>();
         if (correo != null && !correo.isBlank()) {
             String correoNorm = correo.trim().toLowerCase(Locale.ROOT);
-            boolean ocupado = clienteRepository.existsByCorreo(correoNorm)
-                    || usuarioRepository.existsByCorreo(correoNorm);
+            boolean ocupado = clienteRepository.existsByCorreoIgnoreCase(correoNorm)
+                    || usuarioRepository.existsByCorreoIgnoreCase(correoNorm);
             resultado.put("correoDisponible", !ocupado);
         }
         if (curp != null && !curp.isBlank()) {

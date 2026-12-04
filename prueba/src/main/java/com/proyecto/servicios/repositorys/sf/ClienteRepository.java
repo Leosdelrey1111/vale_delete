@@ -26,6 +26,8 @@ public interface ClienteRepository extends JpaRepository<ClienteEntity, Integer>
 
     boolean existsByCorreo(String correo);
 
+    boolean existsByCorreoIgnoreCase(String correo);
+
     List<ClienteEntity> findByActivo(Boolean activo);
 
     List<ClienteEntity> findByFechaCreacionBetween(LocalDateTime inicio, LocalDateTime fin);
