@@ -3,6 +3,7 @@ package com.proyecto.servicios.config;
 import com.proyecto.servicios.client.decoder.GestoPagoCustomErrorDecoder;
 import feign.Logger;
 import feign.Request;
+import feign.Retryer;
 import feign.codec.ErrorDecoder;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
@@ -28,6 +29,12 @@ public class GestoPagoFeignConfig {
     public Logger.Level feignLoggerLevel() {
         // Nivel NONE para evitar la exposición de headers Authorization Bearer o payloads cifrados en logs
         return Logger.Level.NONE;
+    }
+
+    @Bean
+    public Retryer feignRetryer() {
+        // Evita reintentos automáticos en POST /sendTx.do para prevenir cargos duplicados
+        return Retryer.NEVER_RETRY;
     }
 
     @Bean

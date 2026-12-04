@@ -41,18 +41,18 @@ describe('HistoryPage', () => {
     expect(fetchPage).toHaveBeenLastCalledWith(1, 20);
     expect(screen.queryByRole('button', { name: 'Cargar más' })).toBeNull();
 
-    await user.click(screen.getAllByRole('button', { name: 'Detalle' })[0]);
+    await user.click(screen.getAllByRole('button', { name: 'Ver Comprobante' })[0]);
     const dlg = screen.getByRole('dialog');
-    expect(within(dlg).getByText('FOLIO-1')).toBeInTheDocument();
+    expect(within(dlg).getByText('#FOLIO-1')).toBeInTheDocument();
   });
 
-  it('solo muestra exitosas aunque el servidor devuelva otras', async () => {
+  it('muestra también operaciones rechazadas y pendientes para conciliación', async () => {
     const fetchPage = vi
       .fn()
       .mockResolvedValue(page(0, 1, [pay(1), { ...pay(2), estatusTransaccion: 'RECHAZADA' }]));
     render(<HistoryPage fetchPage={fetchPage} />);
     await screen.findByText('Producto 1');
-    expect(screen.queryByText('Producto 2')).toBeNull();
+    expect(screen.getByText('Producto 2')).toBeInTheDocument();
   });
 
   it('estado vacío', async () => {

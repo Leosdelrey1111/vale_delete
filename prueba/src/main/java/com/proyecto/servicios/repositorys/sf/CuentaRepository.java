@@ -34,5 +34,7 @@ public interface CuentaRepository extends JpaRepository<CuentaEntity, Integer> {
 
     boolean existsByNumeroCuenta(String numeroCuenta);
 
-    boolean existsByClabe(String clabe);
+    default boolean existsByClabe(String clabe) {
+        return false;
+    }
 }

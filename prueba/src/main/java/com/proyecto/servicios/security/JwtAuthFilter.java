@@ -103,7 +103,10 @@ public class JwtAuthFilter extends OncePerRequestFilter {
         if (StringUtils.isNotEmpty(ctxPath) && reqPath.startsWith(ctxPath)) {
             reqPath = reqPath.substring(ctxPath.length());
         }
-        if (reqPath.startsWith("/admin") && !"ADMIN".equalsIgnoreCase(rol)) {
+        boolean requiereAdmin = reqPath.startsWith("/admin")
+                || reqPath.equals("/pagos/deposito")
+                || (reqPath.startsWith("/pagos/") && reqPath.endsWith("/deposito"));
+        if (requiereAdmin && !"ADMIN".equalsIgnoreCase(rol)) {
             escribirError(response, HttpStatus.FORBIDDEN, "PROHIBIDO",
                     "Acceso denegado: Se requieren privilegios de Administrador para esta operación.", null);
             return;

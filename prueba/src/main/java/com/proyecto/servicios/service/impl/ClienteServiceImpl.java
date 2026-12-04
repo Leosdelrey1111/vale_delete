@@ -138,6 +138,15 @@ public class ClienteServiceImpl implements ClienteService {
         if (!SecurityValidationUtils.esCodigoPostalValido(domDTO.getCodigoPostal())) {
             throw new ClienteBusinessException("El código postal debe contener exactamente 5 dígitos numéricos válidos en México");
         }
+        if (!SecurityValidationUtils.esSexoValido(request.getSexo())) {
+            throw new ClienteBusinessException("El sexo debe corresponder al catálogo permitido (FEMENINO o MASCULINO)");
+        }
+        if (!SecurityValidationUtils.esEstadoCivilValido(request.getEstadoCivil())) {
+            throw new ClienteBusinessException("El estado civil debe corresponder al catálogo permitido (SOLTERO, CASADO, DIVORCIADO, VIUDO o UNION_LIBRE)");
+        }
+        if (!SecurityValidationUtils.esEstadoMexicoValido(domDTO.getEstado())) {
+            throw new ClienteBusinessException("El estado del domicilio debe corresponder a una entidad federativa válida de México");
+        }
 
         // 3. Crear y guardar ClienteEntity con datos sanitizados
         ClienteEntity cliente = ClienteEntity.builder()
@@ -342,6 +351,22 @@ public class ClienteServiceImpl implements ClienteService {
         ClienteEntity cliente = clienteRepository.findById(id)
                 .orElseThrow(() -> new ClienteNotFoundException(CLIENTE_NO_ENCONTRADO_ID + id));
 
+        if (request.getFechaNacimiento() != null
+                && Period.between(request.getFechaNacimiento(), LocalDate.now()).getYears() < 18) {
+            throw new IllegalArgumentException("El cliente debe ser mayor de 18 años");
+        }
+        if (!com.proyecto.servicios.security.SecurityValidationUtils.esSexoValido(request.getSexo())) {
+            throw new IllegalArgumentException("Sexo inválido en catálogo");
+        }
+        if (!com.proyecto.servicios.security.SecurityValidationUtils.esEstadoCivilValido(request.getEstadoCivil())) {
+            throw new IllegalArgumentException("Estado civil inválido en catálogo");
+        }
+        if (request.getDomicilio() != null
+                && request.getDomicilio().getEstado() != null
+                && !com.proyecto.servicios.security.SecurityValidationUtils.esEstadoMexicoValido(request.getDomicilio().getEstado())) {
+            throw new IllegalArgumentException("Estado de la República inválido en catálogo");
+        }
+
         cliente.setNombre(request.getNombre().trim());
         cliente.setSegundoNombre(StringUtils.trimToNull(request.getSegundoNombre()));
         cliente.setApellidoPaterno(request.getApellidoPaterno().trim());
@@ -369,6 +394,24 @@ public class ClienteServiceImpl implements ClienteService {
         log.info("Actualización parcial de cliente ID: {}", id);
         ClienteEntity c = clienteRepository.findById(id)
                 .orElseThrow(() -> new ClienteNotFoundException(CLIENTE_NO_ENCONTRADO_ID + id));
+
+        if (request.getFechaNacimiento() != null
+                && Period.between(request.getFechaNacimiento(), LocalDate.now()).getYears() < 18) {
+            throw new IllegalArgumentException("El cliente debe ser mayor de 18 años");
+        }
+        if (request.getSexo() != null
+                && !com.proyecto.servicios.security.SecurityValidationUtils.esSexoValido(request.getSexo())) {
+            throw new IllegalArgumentException("Sexo inválido en catálogo");
+        }
+        if (request.getEstadoCivil() != null
+                && !com.proyecto.servicios.security.SecurityValidationUtils.esEstadoCivilValido(request.getEstadoCivil())) {
+            throw new IllegalArgumentException("Estado civil inválido en catálogo");
+        }
+        if (request.getDomicilio() != null
+                && request.getDomicilio().getEstado() != null
+                && !com.proyecto.servicios.security.SecurityValidationUtils.esEstadoMexicoValido(request.getDomicilio().getEstado())) {
+            throw new IllegalArgumentException("Estado de la República inválido en catálogo");
+        }
 
         Optional.ofNullable(request.getNombre()).map(String::trim).ifPresent(c::setNombre);
         Optional.ofNullable(request.getSegundoNombre()).map(StringUtils::trimToNull).ifPresent(c::setSegundoNombre);
@@ -1106,5 +1149,25 @@ public class ClienteServiceImpl implements ClienteService {
                 .calles(new ArrayList<>(calles))
                 .callesPorColonia(callesPorColonia)
                 .build();
+    }
+
+    @Override
+    public Map<String, Boolean> verificarDisponibilidad(String correo, String curp, String rfc) {
+        Map<String, Boolean> resultado = new LinkedHashMap<>();
+        if (correo != null && !correo.isBlank()) {
+            String correoNorm = correo.trim().toLowerCase(Locale.ROOT);
+            boolean ocupado = clienteRepository.existsByCorreo(correoNorm)
+                    || usuarioRepository.existsByCorreo(correoNorm);
+            resultado.put("correoDisponible", !ocupado);
+        }
+        if (curp != null && !curp.isBlank()) {
+            String curpNorm = curp.trim().toUpperCase(Locale.ROOT);
+            resultado.put("curpDisponible", !clienteRepository.existsByCurp(curpNorm));
+        }
+        if (rfc != null && !rfc.isBlank()) {
+            String rfcNorm = rfc.trim().toUpperCase(Locale.ROOT);
+            resultado.put("rfcDisponible", !clienteRepository.existsByRfc(rfcNorm));
+        }
+        return resultado;
     }
 }

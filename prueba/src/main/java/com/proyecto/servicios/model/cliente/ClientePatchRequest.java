@@ -3,6 +3,8 @@ package com.proyecto.servicios.model.cliente;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMin;
+import jakarta.validation.constraints.Digits;
+import jakarta.validation.constraints.Past;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Size;
 import lombok.Builder;
@@ -34,15 +36,19 @@ public record ClientePatchRequest(
         @Schema(description = "Apellido materno", example = "Torres")
         String apellidoMaterno,
 
+        @Past(message = "La fecha de nacimiento debe estar en el pasado")
         @Schema(description = "Fecha de nacimiento", example = "1994-08-22")
         LocalDate fechaNacimiento,
 
+        @Size(max = 30)
         @Schema(description = "Sexo", example = "FEMENINO")
         String sexo,
 
+        @Size(max = 60)
         @Schema(description = "Nacionalidad", example = "Mexicana")
         String nacionalidad,
 
+        @Size(max = 30)
         @Schema(description = "Estado civil", example = "SOLTERO")
         String estadoCivil,
 
@@ -58,18 +64,30 @@ public record ClientePatchRequest(
         @Schema(description = "Domicilio")
         DomicilioDTO domicilio,
 
+        @Size(max = 100)
         @Schema(description = "Ocupación", example = "Gerente de Sistemas")
         String ocupacion,
 
+        @Size(max = 100)
         @Schema(description = "Empresa", example = "Fintech Group")
         String empresa,
 
         @DecimalMin(value = "0.01", inclusive = true, message = "El ingreso mensual debe ser mayor a cero")
+        @Digits(integer = 10, fraction = 2, message = "El ingreso mensual debe tener hasta 10 enteros y 2 decimales")
         @Schema(description = "Ingreso mensual", example = "60000.00")
         BigDecimal ingresoMensual
 ) implements Serializable {
 
     public ClientePatchRequest {
+        if (nombre != null && nombre.isBlank()) {
+            throw new IllegalArgumentException("El nombre no puede estar en blanco");
+        }
+        if (apellidoPaterno != null && apellidoPaterno.isBlank()) {
+            throw new IllegalArgumentException("El apellido paterno no puede estar en blanco");
+        }
+        if (apellidoMaterno != null && apellidoMaterno.isBlank()) {
+            throw new IllegalArgumentException("El apellido materno no puede estar en blanco");
+        }
         if (telefonoMovil != null && !telefonoMovil.isBlank() && !telefonoMovil.trim().matches("^\\d{10}$")) {
             throw new IllegalArgumentException("El teléfono móvil debe contener 10 dígitos numéricos");
         }

@@ -18,12 +18,14 @@ import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.validation.annotation.Validated;
 import org.springframework.web.bind.annotation.*;
 
 import java.time.LocalDate;
 import java.util.List;
 
 @Slf4j
+@Validated
 @RestController
 @RequestMapping("/clientes")
 @Tag(name = "Clientes", description = "Operaciones de registro, consultas con filtros, actualización parcial y baja lógica de clientes")
@@ -274,6 +276,15 @@ public class ClienteController {
         log.info("Petición recibida en PATCH /clientes/{}", id);
         ClienteResponse response = clienteService.actualizarParcial(id, request);
         return ResponseEntity.ok(response);
+    }
+
+    @Operation(summary = "Verificar disponibilidad de correo, CURP y RFC para validación paso a paso en registro")
+    @GetMapping(value = "/disponibilidad", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<java.util.Map<String, Boolean>> verificarDisponibilidad(
+            @RequestParam(value = "correo", required = false) String correo,
+            @RequestParam(value = "curp", required = false) String curp,
+            @RequestParam(value = "rfc", required = false) String rfc) {
+        return ResponseEntity.ok(clienteService.verificarDisponibilidad(correo, curp, rfc));
     }
 
     @Operation(summary = "Baja lógica de cliente (desactiva cliente, usuario y cuentas asociadas)")

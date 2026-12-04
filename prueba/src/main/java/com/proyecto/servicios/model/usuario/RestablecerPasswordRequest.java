@@ -3,10 +3,12 @@ package com.proyecto.servicios.model.usuario;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 
 public record RestablecerPasswordRequest(
         @NotBlank(message = "El correo electrónico es obligatorio")
         @Email(message = "El correo debe tener un formato válido")
+        @Size(max = 120, message = "El correo no puede exceder 120 caracteres")
         String correo,
 
         @NotBlank(message = "El código es obligatorio")
@@ -14,6 +16,9 @@ public record RestablecerPasswordRequest(
         String codigo,
 
         @NotBlank(message = "La nueva contraseña es obligatoria")
+        @Size(min = 8, max = 72, message = "La nueva contraseña debe tener entre 8 y 72 caracteres")
+        @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,72}$",
+                message = "La contraseña debe incluir mayúscula, minúscula, número y carácter especial (@$!%*?&._#-)")
         String nuevaPassword) {
 
     public RestablecerPasswordRequest {

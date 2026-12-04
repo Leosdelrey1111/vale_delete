@@ -1,6 +1,10 @@
 package com.proyecto.servicios.service;
 
 import com.proyecto.servicios.model.gestopago.GestoPagoProductListResponse;
+import com.proyecto.servicios.model.gestopago.GestoPagoProductResponse;
+
+import java.util.List;
+import java.util.Map;
 
 public interface ProductoService {
 
@@ -11,6 +15,12 @@ public interface ProductoService {
      * @return Respuesta estructurada con la lista de productos y metadatos.
      */
     GestoPagoProductListResponse obtenerListaProductos();
+
+    /**
+     * Devuelve el catálogo dividido por categorías oficiales de GestoPago
+     * (TELEFONIA, PAQUETES, SERVICIOS, ENTRETENIMIENTO, OTROS).
+     */
+    Map<String, List<GestoPagoProductResponse>> obtenerCatalogosAgrupados();
 
     /**
      * Desaloja el catálogo de productos almacenado en caché Redis.

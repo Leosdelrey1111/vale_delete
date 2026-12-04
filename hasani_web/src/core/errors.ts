@@ -66,6 +66,9 @@ const DEFAULT_MESSAGES: Record<ErrorKind, string> = {
 
 export function kindFromResponse(status: number, codigo?: string): ErrorKind {
   if (codigo && BY_CODE[codigo]) return BY_CODE[codigo];
+  if (status === 401) return 'session';
+  if (status === 408) return 'timeout';
+  if (status === 409) return 'validation';
   if (status === 423) return 'otp_blocked';
   if (status === 429) return 'rate_limit';
   if (status === 403) return 'forbidden';

@@ -1,8 +1,12 @@
 import { useState, useEffect } from 'react';
+import { ESTADOS_CIVILES, ESTADOS_MEXICO, SEXOS } from '../../domain/catalogs';
 import { adminService, type AdminUsuario, type AdminDashboard, type AdminTransaccion } from './adminService';
 import { authService, type RegistroRequest } from '../../data/authService';
+import { userMessage } from '../../core/errors';
+import { firstError, montoSchema } from '../../domain/validators';
 import { formatMoney } from '../../components/format';
 import { Dialog } from '../../components/Dialog';
+import { PasswordInput } from '../../components/PasswordInput';
 import { Loading } from '../../components/States';
 
 export function AdminPage() {
@@ -83,32 +87,110 @@ export function AdminPage() {
 
   async function handleCrearCliente(e: React.FormEvent) {
     e.preventDefault();
+    if (creandoCliente) return;
+
+    const nombre = nuevoClienteForm.nombre.trim();
+    const apPat = nuevoClienteForm.apellidoPaterno.trim();
+    const apMat = nuevoClienteForm.apellidoMaterno.trim();
+    const correo = nuevoClienteForm.correo.trim().toLowerCase();
+    const curp = nuevoClienteForm.curp.trim().toUpperCase();
+    const rfc = nuevoClienteForm.rfc.trim().toUpperCase();
+    const tel = nuevoClienteForm.telefonoMovil.trim();
+    const cp = nuevoClienteForm.codigoPostal.trim();
+    const ingresoNum = Number(nuevoClienteForm.ingresoMensual);
+
+    if (nombre.length < 2 || nombre.length > 50 || !/^[A-Za-zÁÉÍÓÚáéíóúÜüÑñ\s]+$/.test(nombre)) {
+      setErrorCrearCliente('Ingresa un nombre válido (2 a 50 letras)');
+      return;
+    }
+    if (apPat.length < 2 || apPat.length > 50 || !/^[A-Za-zÁÉÍÓÚáéíóúÜüÑñ\s]+$/.test(apPat)) {
+      setErrorCrearCliente('Ingresa un apellido paterno válido (2 a 50 letras)');
+      return;
+    }
+    if (apMat && (apMat.length > 50 || !/^[A-Za-zÁÉÍÓÚáéíóúÜüÑñ\s]+$/.test(apMat))) {
+      setErrorCrearCliente('El apellido materno solo puede contener letras (máx. 50)');
+      return;
+    }
+    if (!nuevoClienteForm.fechaNacimiento) {
+      setErrorCrearCliente('La fecha de nacimiento es obligatoria');
+      return;
+    }
+    const fechaNac = new Date(nuevoClienteForm.fechaNacimiento);
+    const limiteEdad = new Date();
+    limiteEdad.setFullYear(limiteEdad.getFullYear() - 18);
+    if (Number.isNaN(fechaNac.getTime()) || fechaNac > limiteEdad) {
+      setErrorCrearCliente('El cliente debe ser mayor de 18 años');
+      return;
+    }
+    const sexosValidos = new Set(['MASCULINO', 'FEMENINO', 'OTRO']);
+    if (!sexosValidos.has(nuevoClienteForm.sexo.trim().toUpperCase())) {
+      setErrorCrearCliente('Selecciona un sexo válido del catálogo');
+      return;
+    }
+    const estadosCivilesValidos = new Set(['SOLTERO', 'CASADO', 'DIVORCIADO', 'VIUDO', 'UNION_LIBRE']);
+    if (!estadosCivilesValidos.has(nuevoClienteForm.estadoCivil.trim().toUpperCase())) {
+      setErrorCrearCliente('Selecciona un estado civil válido del catálogo');
+      return;
+    }
+    if (!nuevoClienteForm.estado.trim()) {
+      setErrorCrearCliente('El estado es obligatorio');
+      return;
+    }
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo) || correo.length > 120) {
+      setErrorCrearCliente('Ingresa un correo electrónico válido');
+      return;
+    }
+    if (!/^[A-Z]{4}\d{6}[HM][A-Z]{5}[0-9A-Z]\d$/.test(curp)) {
+      setErrorCrearCliente('El formato de CURP es inválido (18 caracteres)');
+      return;
+    }
+    if (!/^[A-ZÑ&]{3,4}\d{6}[A-Z0-9]{3}$/.test(rfc)) {
+      setErrorCrearCliente('El formato de RFC es inválido');
+      return;
+    }
+    if (!/^\d{10}$/.test(tel)) {
+      setErrorCrearCliente('El teléfono móvil debe tener exactamente 10 dígitos');
+      return;
+    }
+    if (!/^\d{5}$/.test(cp)) {
+      setErrorCrearCliente('El código postal debe tener exactamente 5 dígitos');
+      return;
+    }
+    if (!Number.isFinite(ingresoNum) || ingresoNum <= 0 || ingresoNum > 10_000_000) {
+      setErrorCrearCliente('Ingresa un ingreso mensual válido mayor a $0.00');
+      return;
+    }
+    if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&._#-])[A-Za-z\d@$!%*?&._#-]{8,72}$/.test(nuevoClienteForm.password)) {
+      setErrorCrearCliente('La contraseña debe tener 8-72 caracteres con mayúscula, minúscula, número y símbolo (@$!%*?&._#-)');
+      return;
+    }
+
     setCreandoCliente(true);
     setErrorCrearCliente(null);
     try {
       const payload: RegistroRequest = {
-        nombre: nuevoClienteForm.nombre.trim(),
+        nombre,
         segundoNombre: nuevoClienteForm.segundoNombre.trim() || undefined,
-        apellidoPaterno: nuevoClienteForm.apellidoPaterno.trim(),
-        apellidoMaterno: nuevoClienteForm.apellidoMaterno.trim(),
+        apellidoPaterno: apPat,
+        apellidoMaterno: apMat,
         fechaNacimiento: nuevoClienteForm.fechaNacimiento,
         sexo: nuevoClienteForm.sexo,
         estadoCivil: nuevoClienteForm.estadoCivil,
-        curp: nuevoClienteForm.curp.trim().toUpperCase(),
-        rfc: nuevoClienteForm.rfc.trim().toUpperCase(),
-        correo: nuevoClienteForm.correo.trim().toLowerCase(),
-        telefonoMovil: nuevoClienteForm.telefonoMovil.trim(),
+        curp,
+        rfc,
+        correo,
+        telefonoMovil: tel,
         domicilio: {
           calle: nuevoClienteForm.calle.trim(),
           numeroExterior: nuevoClienteForm.numeroExterior.trim(),
           colonia: nuevoClienteForm.colonia.trim(),
           municipio: nuevoClienteForm.municipio.trim(),
           estado: nuevoClienteForm.estado.trim(),
-          codigoPostal: nuevoClienteForm.codigoPostal.trim(),
+          codigoPostal: cp,
         },
         ocupacion: nuevoClienteForm.ocupacion.trim(),
         empresa: nuevoClienteForm.empresa.trim(),
-        ingresoMensual: parseFloat(nuevoClienteForm.ingresoMensual) || 10000,
+        ingresoMensual: ingresoNum,
         password: nuevoClienteForm.password,
       };
 
@@ -117,7 +199,7 @@ export function AdminPage() {
       setShowCrearCliente(false);
       await cargarDatos();
     } catch (err) {
-      setErrorCrearCliente(err instanceof Error ? err.message : 'Error al registrar cliente');
+      setErrorCrearCliente(userMessage(err));
     } finally {
       setCreandoCliente(false);
     }
@@ -136,7 +218,7 @@ export function AdminPage() {
       setUsuarios(users);
       setTransacciones(txs);
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Error al conectar con los servicios de administración');
+      setError(userMessage(e));
     } finally {
       setLoading(false);
     }
@@ -148,13 +230,16 @@ export function AdminPage() {
 
   async function handleRecarga(e: React.FormEvent) {
     e.preventDefault();
-    if (!usuarioRecarga) return;
+    if (!usuarioRecarga || procesandoRecarga) return;
 
-    const val = Number(montoRecarga);
-    if (!val || isNaN(val) || val <= 0) {
-      setErrorRecarga('Ingresa un monto válido mayor a $0.00');
+    const schema = montoSchema(1, 1_000_000);
+    const parsed = schema.safeParse(montoRecarga);
+    const errMonto = firstError(parsed);
+    if (errMonto || !parsed.success) {
+      setErrorRecarga(errMonto ?? 'Ingresa un monto válido entre $1.00 y $1,000,000.00');
       return;
     }
+    const val = parsed.data;
 
     setProcesandoRecarga(true);
     setErrorRecarga(null);
@@ -165,9 +250,9 @@ export function AdminPage() {
       setUsuarioRecarga(null);
       setMontoRecarga('');
       // Actualizar dashboard
-      void adminService.getDashboard().then(setDashboard);
+      void adminService.getDashboard().then(setDashboard).catch(() => {});
     } catch (err) {
-      setErrorRecarga(err instanceof Error ? err.message : 'No se pudo aplicar la recarga');
+      setErrorRecarga(userMessage(err));
     } finally {
       setProcesandoRecarga(false);
     }
@@ -181,7 +266,7 @@ export function AdminPage() {
       );
       setMensajeExito(`Nuevo PIN de seguridad generado para ${u.correo}: ${res.pinSeguridad}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al regenerar PIN');
+      setError(userMessage(err));
     }
   }
 
@@ -197,14 +282,16 @@ export function AdminPage() {
       setUsuarios((prev) => prev.map((item) => (item.id === actualizado.id ? actualizado : item)));
       setMensajeExito(`Usuario ${u.correo} ${nuevoEstado ? 'dado de ALTA exitosamente' : 'dado de BAJA exitosamente'}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Error al cambiar estado de usuario');
+      setError(userMessage(err));
     }
   }
 
   function copiarPin(id: number, pin: string) {
-    navigator.clipboard.writeText(pin);
-    setPinCopiadoId(id);
-    setTimeout(() => setPinCopiadoId(null), 2500);
+    if (!navigator.clipboard?.writeText) return;
+    void navigator.clipboard.writeText(pin).then(() => {
+      setPinCopiadoId(id);
+      setTimeout(() => setPinCopiadoId(null), 2500);
+    }).catch(() => {});
   }
 
   const usuariosFiltrados = usuarios.filter((u) => {
@@ -408,10 +495,10 @@ export function AdminPage() {
                         type="button"
                         className="btn"
                         title="Regenerar PIN aleatorio"
-                        style={{ padding: '0.2rem 0.5rem', fontSize: '0.75rem' }}
+                        style={{ padding: '0.25rem 0.55rem', fontSize: '0.75rem' }}
                         onClick={() => void handleRegenerarPin(u)}
                       >
-                        🔄
+                        Regenerar
                       </button>
                     </div>
                   </td>
@@ -636,18 +723,19 @@ export function AdminPage() {
 
       {showCrearCliente && (
         <Dialog
+          wide
           title="Alta de Nuevo Cliente y Cuenta Bancaria"
           onClose={() => setShowCrearCliente(false)}
           actions={
             <div style={{ display: 'flex', justifyContent: 'space-between', width: '100%', alignItems: 'center' }}>
               <button
                 type="button"
-                className="btn btn-outline"
+                className="btn"
                 onClick={llenarDatosPruebaCliente}
                 disabled={creandoCliente}
                 style={{ fontSize: '0.85rem' }}
               >
-                ⚡ Llenar Datos de Prueba
+                Llenar Datos de Prueba
               </button>
               <div style={{ display: 'flex', gap: '0.5rem' }}>
                 <button
@@ -688,27 +776,30 @@ export function AdminPage() {
             )}
 
             {/* SECCIÓN 1: DATOS PERSONALES */}
-            <h4 style={{ margin: '0 0 0.5rem 0', color: '#1e293b', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.25rem' }}>
-              1. Datos Personales
+            <div className="modal-section">
+            <h4 className="modal-section-title">
+              <span className="modal-step-badge">1</span> Datos Personales
             </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.85rem' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>Nombre *</label>
                 <input
                   type="text"
                   required
+                  maxLength={50}
                   value={nuevoClienteForm.nombre}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, nombre: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>Segundo Nombre (opcional)</label>
                 <input
                   type="text"
+                  maxLength={50}
                   value={nuevoClienteForm.segundoNombre}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, segundoNombre: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
@@ -716,9 +807,10 @@ export function AdminPage() {
                 <input
                   type="text"
                   required
+                  maxLength={50}
                   value={nuevoClienteForm.apellidoPaterno}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, apellidoPaterno: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
@@ -726,9 +818,10 @@ export function AdminPage() {
                 <input
                   type="text"
                   required
+                  maxLength={50}
                   value={nuevoClienteForm.apellidoMaterno}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, apellidoMaterno: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
@@ -748,8 +841,11 @@ export function AdminPage() {
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, sexo: e.target.value })}
                   style={{ width: '100%', padding: '0.4rem 0.6rem' }}
                 >
-                  <option value="FEMENINO">Femenino</option>
-                  <option value="MASCULINO">Masculino</option>
+                  {SEXOS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -759,11 +855,11 @@ export function AdminPage() {
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, estadoCivil: e.target.value })}
                   style={{ width: '100%', padding: '0.4rem 0.6rem' }}
                 >
-                  <option value="SOLTERO">Soltero(a)</option>
-                  <option value="CASADO">Casado(a)</option>
-                  <option value="DIVORCIADO">Divorciado(a)</option>
-                  <option value="VIUDO">Viudo(a)</option>
-                  <option value="UNION_LIBRE">Unión libre</option>
+                  {ESTADOS_CIVILES.map((ec) => (
+                    <option key={ec.value} value={ec.value}>
+                      {ec.label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div>
@@ -785,24 +881,27 @@ export function AdminPage() {
                   maxLength={13}
                   value={nuevoClienteForm.rfc}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, rfc: e.target.value.toUpperCase() })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
             </div>
+            </div>
 
             {/* SECCIÓN 2: CONTACTO */}
-            <h4 style={{ margin: '0 0 0.5rem 0', color: '#1e293b', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.25rem' }}>
-              2. Datos de Contacto
+            <div className="modal-section">
+            <h4 className="modal-section-title">
+              <span className="modal-step-badge">2</span> Datos de Contacto
             </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.85rem' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>Correo Electrónico *</label>
                 <input
                   type="email"
                   required
+                  maxLength={120}
                   value={nuevoClienteForm.correo}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, correo: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
@@ -813,24 +912,27 @@ export function AdminPage() {
                   maxLength={10}
                   value={nuevoClienteForm.telefonoMovil}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, telefonoMovil: e.target.value.replace(/\D/g, '') })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
             </div>
+            </div>
 
             {/* SECCIÓN 3: DOMICILIO */}
-            <h4 style={{ margin: '0 0 0.5rem 0', color: '#1e293b', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.25rem' }}>
-              3. Domicilio
+            <div className="modal-section">
+            <h4 className="modal-section-title">
+              <span className="modal-step-badge">3</span> Domicilio
             </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: '0.75rem', marginBottom: '1rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(190px, 1fr))', gap: '0.85rem' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>Calle *</label>
                 <input
                   type="text"
                   required
+                  maxLength={120}
                   value={nuevoClienteForm.calle}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, calle: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
@@ -838,9 +940,10 @@ export function AdminPage() {
                 <input
                   type="text"
                   required
+                  maxLength={20}
                   value={nuevoClienteForm.numeroExterior}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, numeroExterior: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
@@ -848,9 +951,10 @@ export function AdminPage() {
                 <input
                   type="text"
                   required
+                  maxLength={100}
                   value={nuevoClienteForm.colonia}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, colonia: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
@@ -858,20 +962,26 @@ export function AdminPage() {
                 <input
                   type="text"
                   required
+                  maxLength={100}
                   value={nuevoClienteForm.municipio}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, municipio: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>Estado *</label>
-                <input
-                  type="text"
-                  required
+                <select
                   value={nuevoClienteForm.estado}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, estado: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
-                />
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
+                >
+                  <option value="">Selecciona un estado…</option>
+                  {ESTADOS_MEXICO.map((edo) => (
+                    <option key={edo} value={edo}>
+                      {edo}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>Código Postal (5 dígitos) *</label>
@@ -881,24 +991,27 @@ export function AdminPage() {
                   maxLength={5}
                   value={nuevoClienteForm.codigoPostal}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, codigoPostal: e.target.value.replace(/\D/g, '') })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
             </div>
+            </div>
 
             {/* SECCIÓN 4: INFORMACIÓN LABORAL Y SEGURIDAD */}
-            <h4 style={{ margin: '0 0 0.5rem 0', color: '#1e293b', borderBottom: '1px solid #e2e8f0', paddingBottom: '0.25rem' }}>
-              4. Laboral y Seguridad
+            <div className="modal-section" style={{ marginBottom: 0 }}>
+            <h4 className="modal-section-title">
+              <span className="modal-step-badge">4</span> Laboral y Seguridad
             </h4>
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: '0.75rem', marginBottom: '0.5rem' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '0.85rem' }}>
               <div>
                 <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>Ocupación *</label>
                 <input
                   type="text"
                   required
+                  maxLength={80}
                   value={nuevoClienteForm.ocupacion}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, ocupacion: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
@@ -906,9 +1019,10 @@ export function AdminPage() {
                 <input
                   type="text"
                   required
+                  maxLength={100}
                   value={nuevoClienteForm.empresa}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, empresa: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
@@ -916,21 +1030,25 @@ export function AdminPage() {
                 <input
                   type="number"
                   required
+                  min="1"
+                  step="0.01"
                   value={nuevoClienteForm.ingresoMensual}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, ingresoMensual: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem' }}
                 />
               </div>
               <div>
-                <label style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>Contraseña Inicial *</label>
-                <input
-                  type="text"
+                <label htmlFor="admin-cli-pwd" style={{ display: 'block', fontSize: '0.8rem', fontWeight: 600, color: '#475569' }}>Contraseña Inicial *</label>
+                <PasswordInput
+                  id="admin-cli-pwd"
                   required
+                  maxLength={72}
                   value={nuevoClienteForm.password}
                   onChange={(e) => setNuevoClienteForm({ ...nuevoClienteForm, password: e.target.value })}
-                  style={{ width: '100%', padding: '0.4rem 0.6rem', fontFamily: 'monospace' }}
+                  style={{ width: '100%', padding: '0.45rem 0.65rem', fontFamily: 'monospace' }}
                 />
               </div>
+            </div>
             </div>
           </form>
         </Dialog>

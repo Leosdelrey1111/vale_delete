@@ -45,4 +45,16 @@ public class GestoPagoProductResponse implements Serializable {
 
     @JsonProperty("imagenUrl")
     private String imagenUrl;
+
+    @JsonProperty("idServicio")
+    private Integer idServicio;
+
+    @JsonProperty("servicio")
+    private String servicio;
+
+    @JsonProperty("tipoReferencia")
+    private String tipoReferencia;
+
+    @JsonProperty("legend")
+    private String legend;
 }

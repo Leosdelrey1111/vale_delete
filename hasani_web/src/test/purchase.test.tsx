@@ -17,9 +17,10 @@ beforeEach(() => {
 });
 
 async function fillAndConfirm(user: ReturnType<typeof userEvent.setup>) {
-  await user.type(screen.getByLabelText('Monto'), '50');
-  await user.type(screen.getByLabelText('Teléfono o referencia'), '5512345678');
-  await user.type(screen.getByLabelText('PIN de seguridad'), '1234');
+  await user.clear(screen.getByLabelText(/Monto/i));
+  await user.type(screen.getByLabelText(/Monto/i), '50');
+  await user.type(screen.getByLabelText(/Teléfono o referencia/i), '5512345678');
+  await user.type(screen.getByLabelText(/PIN de seguridad/i), '1234');
   await user.click(screen.getByRole('button', { name: 'Pagar' }));
   await screen.findByRole('dialog');
 }
@@ -110,12 +111,42 @@ describe('purchase', () => {
     expect(pay.mock.calls[0][1]).not.toBe(pay.mock.calls[1][1]);
   });
 
+  it('rechazo -1 de GestoPago muestra el ticket de rechazo con sus datos', async () => {
+    const pay = vi.fn().mockResolvedValue({
+      idTransaccion: 3,
+      estatusTransaccion: 'RECHAZADA',
+      codigo: -1,
+      mensaje: 'Transacción rechazada por GestoPago (Código -1)',
+      precioPagado: 50,
+      ticket: {
+        titulo: 'COMPROBANTE DE PAGO RECHAZADO',
+        estatus: 'RECHAZADA',
+        leyenda: 'No se aplicó ningún cargo a su cuenta.',
+        folio: 'AUT-1',
+        upc: '000000000005',
+        codigoRespuesta: -1,
+      },
+    });
+    const user = setup({ pay, get: vi.fn() });
+    await fillAndConfirm(user);
+    await user.click(screen.getByRole('button', { name: 'Confirmar pago' }));
+    const out = await screen.findByTestId('outcome');
+    expect(out).toHaveAttribute('data-kind', 'rejected');
+    const ticket = await screen.findByTestId('ticket');
+    expect(ticket).toHaveTextContent('COMPROBANTE DE PAGO RECHAZADO');
+    expect(ticket).toHaveTextContent('-1');
+    expect(ticket).toHaveTextContent('000000000005');
+    expect(ticket).toHaveTextContent('No se aplicó ningún cargo');
+    expect(screen.getByRole('button', { name: 'Intentar de nuevo' })).toBeInTheDocument();
+  });
+
   it('valida monto fuera de rango sin abrir diálogo', async () => {
     const pay = vi.fn();
     const user = setup({ pay, get: vi.fn() });
-    await user.type(screen.getByLabelText('Monto'), '5');
-    await user.type(screen.getByLabelText('Teléfono o referencia'), '5512345678');
-    await user.type(screen.getByLabelText('PIN de seguridad'), '1');
+    await user.clear(screen.getByLabelText(/Monto/i));
+    await user.type(screen.getByLabelText(/Monto/i), '5');
+    await user.type(screen.getByLabelText(/Teléfono o referencia/i), '5512345678');
+    await user.type(screen.getByLabelText(/PIN de seguridad/i), '1');
     await user.click(screen.getByRole('button', { name: 'Pagar' }));
     expect(screen.queryByRole('dialog')).toBeNull();
     expect(screen.getByText(/monto mínimo/i)).toBeInTheDocument();

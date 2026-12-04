@@ -38,21 +38,21 @@ public class UsuarioEntity implements Serializable {
 
     @JsonIgnore
     @ToString.Exclude
-    @Column(name = "totp_secreto_cifrado", columnDefinition = "TEXT")
+    @Column(name = "totp_secret", columnDefinition = "TEXT")
     private String totpSecretoCifrado;
 
     @JsonIgnore
-    @Column(name = "totp_enrolado", nullable = false)
+    @Column(name = "totp_activado", nullable = false)
     @Builder.Default
     private Boolean totpEnrolado = false;
 
     @JsonIgnore
-    @Column(name = "totp_ultimo_paso")
+    @Transient
     private Long totpUltimoPaso;
 
     @JsonIgnore
     @ToString.Exclude
-    @Column(name = "codigos_respaldo_hash", columnDefinition = "TEXT")
+    @Transient
     private String codigosRespaldoHash;
 
     @Column(name = "rol", length = 30, nullable = false)

@@ -17,6 +17,7 @@ export default defineConfig({
       '/auth': 'http://localhost:8088',
       '/clientes': 'http://localhost:8088',
       '/productos': 'http://localhost:8088',
+      '/gestopago': 'http://localhost:8088',
       '/pagos': 'http://localhost:8088',
       '/actuator': 'http://localhost:8088',
     },

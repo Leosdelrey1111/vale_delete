@@ -14,7 +14,8 @@ export function AppLayout() {
       </a>
       <header className="topbar">
         <Link to="/" className="brand">
-          Hasani Pay
+          <span className="brand-mark" aria-hidden="true">HP</span>
+          <span>Hasani Pay</span>
         </Link>
         <nav aria-label="Principal">
           <NavLink to="/" end>
@@ -22,14 +23,14 @@ export function AppLayout() {
           </NavLink>
           <NavLink to="/historial">Historial</NavLink>
           {(session?.rol === 'ADMIN' || session?.correo?.toLowerCase().includes('admin') || session?.correo?.toLowerCase().includes('hasani')) && (
-            <NavLink to="/admin" style={{ fontWeight: 700, color: '#f59e0b' }}>
-              🛡️ Administración
+            <NavLink to="/admin" className="nav-admin">
+              Administración
             </NavLink>
           )}
         </nav>
         <div className="user">
-          <span className="user-mail">{session?.correo}</span>
-          <button type="button" className="btn btn-ghost" onClick={() => void logout()}>
+          <span className="user-pill">{session?.correo}</span>
+          <button type="button" className="btn btn-logout" onClick={() => void logout()}>
             Salir
           </button>
         </div>

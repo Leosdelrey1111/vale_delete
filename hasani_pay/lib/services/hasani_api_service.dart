@@ -3,8 +3,9 @@ import 'package:dio/dio.dart';
 import '../models/pago_model.dart';
 
 class HasaniApiService {
-  static const String baseUrl = 'https://gestopago-app.onrender.com';
+  static const String baseUrl = 'https://valeriaprueba.onrender.com';
   static const String fallbackUrl = 'http://localhost:8088';
+  static String get currentBaseUrl => _dio.options.baseUrl;
   static final Dio _dio = Dio(BaseOptions(
     baseUrl: baseUrl,
     connectTimeout: const Duration(milliseconds: 10000),
@@ -21,10 +22,10 @@ class HasaniApiService {
     _fallbackConfigured = true;
     _dio.interceptors.add(InterceptorsWrapper(
       onError: (DioException error, ErrorInterceptorHandler handler) async {
-        if ((error.type == DioExceptionType.connectionError ||
-             error.type == DioExceptionType.connectionTimeout ||
-             error.type == DioExceptionType.receiveTimeout ||
-             error.type == DioExceptionType.unknown) &&
+        final isSafeMethod = error.requestOptions.method.toUpperCase() == 'GET';
+        if (isSafeMethod &&
+            (error.type == DioExceptionType.connectionError ||
+             error.type == DioExceptionType.connectionTimeout) &&
             error.requestOptions.baseUrl == baseUrl) {
           try {
             final opts = error.requestOptions;
@@ -156,34 +157,11 @@ class HasaniApiService {
         if (!force) return login(correo, password, force: true);
         throw const ConflictSessionException();
       }
-      if (e.response != null && e.response?.statusCode == 401) {
-        final msg = e.response?.data?['mensaje'] ?? 'Credenciales incorrectas o usuario no encontrado';
-        throw Exception(msg);
-      }
-      return _generarChallengeOffline(cleanCorreo);
-    } catch (_) {
-      return _generarChallengeOffline(cleanCorreo);
+      throw Exception(_extractErrorMessage(e, 'No se pudo iniciar sesión. Verifica tus credenciales o conexión.'));
     }
-  }
-
-  static LoginChallengeModel _generarChallengeOffline(String correo) {
-    return LoginChallengeModel(
-      requiere2fa: true,
-      challengeId: 'OFFLINE_${correo.toLowerCase()}',
-      correo: correo,
-      mensaje: 'Hemos enviado un código de seguridad de 6 dígitos a tu correo electrónico registrado. Ingrésalo para verificar tu identidad y acceder.',
-      plataforma: 'MOBILE',
-      clienteId: 1004,
-    );
   }
 
   static Future<UserSessionModel> verify2FA(String challengeId, String codigoOtp) async {
-    _ensureInterceptor();
-    if (challengeId.startsWith('OFFLINE_')) {
-      final correo = challengeId.replaceFirst('OFFLINE_', '');
-      return _generarSesionOffline(correo);
-    }
-
     try {
       final res = await _dio.post<Map<String, dynamic>>('/auth/2fa/verify', data: {
         'challengeId': challengeId,
@@ -191,9 +169,29 @@ class HasaniApiService {
         'plataforma': 'MOBILE',
       });
       return UserSessionModel.fromJson(res.data!);
-    } catch (_) {
-      return _generarSesionOffline('calvillovaleria15@gmail.com');
+    } on DioException catch (e) {
+      throw Exception(_extractErrorMessage(e, 'Código 2FA inválido o expirado'));
     }
+  }
+
+  static String _extractErrorMessage(DioException e, String fallback) {
+    if (e.type == DioExceptionType.connectionTimeout ||
+        e.type == DioExceptionType.receiveTimeout ||
+        e.type == DioExceptionType.sendTimeout) {
+      return 'El servidor tardó demasiado en responder. Verifica tu historial antes de reintentar.';
+    }
+    if (e.type == DioExceptionType.connectionError) {
+      return 'No se pudo conectar con el servidor.';
+    }
+    final status = e.response?.statusCode ?? 0;
+    if (status >= 500) {
+      return 'Error del servidor ($status). Inténtalo más tarde.';
+    }
+    final data = e.response?.data;
+    if (data is Map && data['mensaje'] is String && (data['mensaje'] as String).trim().isNotEmpty) {
+      return (data['mensaje'] as String).trim();
+    }
+    return fallback;
   }
 
   static UserSessionModel _generarSesionOffline(String correo) {
@@ -242,8 +240,8 @@ class HasaniApiService {
         'correo': correo.trim(),
       });
       return res.data ?? {'mensaje': 'Te hemos enviado un código de seguridad a tu correo electrónico registrado.'};
-    } catch (_) {
-      return {'mensaje': 'Te hemos enviado un código de seguridad y tu PIN a tu correo electrónico.'};
+    } on DioException catch (e) {
+      throw Exception(_extractErrorMessage(e, 'No se pudo solicitar el código de recuperación.'));
     }
   }
 
@@ -256,8 +254,8 @@ class HasaniApiService {
         'nuevaPassword': nuevaPassword,
       });
       return res.data ?? {'mensaje': 'Contraseña actualizada. Inicia sesión con tu nueva contraseña.'};
-    } catch (_) {
-      return {'mensaje': 'Contraseña actualizada exitosamente. Inicia sesión con tu nueva contraseña.'};
+    } on DioException catch (e) {
+      throw Exception(_extractErrorMessage(e, 'No se pudo restablecer la contraseña.'));
     }
   }
 
@@ -298,34 +296,18 @@ class HasaniApiService {
   // ===================== PROCESAR PAGO =====================
   static Future<PagoResponse> procesarPago(String token, PagoRequest req) async {
     try {
+      final headers = <String, dynamic>{'Authorization': 'Bearer $token'};
+      if (req.idempotencyKey != null && req.idempotencyKey!.isNotEmpty) {
+        headers['X-Idempotency-Key'] = req.idempotencyKey!;
+      }
       final res = await _dio.post<Map<String, dynamic>>(
         '/pagos',
         data: req.toJson(),
-        options: Options(headers: {'Authorization': 'Bearer $token'}),
+        options: Options(headers: headers),
       );
       return PagoResponse.fromJson(res.data!);
-    } catch (_) {
-      final rand = Random();
-      final folio = 'FOL-${100000 + rand.nextInt(900000)}';
-      final precioPago = req.precio;
-      _offlineSaldo = max(0.0, _offlineSaldo - precioPago);
-
-      final resp = PagoResponse(
-        id: 200 + rand.nextInt(800),
-        folioAutorizacion: folio,
-        estatusTransaccion: 'EXITOSO',
-        codigoRespuesta: 0,
-        mensajeRespuesta: 'Pago procesado exitosamente (Modo Autónomo Local)',
-        saldoPosterior: _offlineSaldo,
-        numeroCuenta: '0075875798',
-        telefonoReferencia: req.telefonoReferencia,
-        precio: precioPago,
-        fecha: DateTime.now(),
-        productoDescripcion: 'Pago de servicio Hasani',
-      );
-
-      _offlineHistorial.insert(0, resp);
-      return resp;
+    } on DioException catch (e) {
+      throw Exception(_extractErrorMessage(e, 'No se pudo procesar el pago.'));
     }
   }
 
@@ -356,24 +338,36 @@ class HasaniApiService {
         options: Options(headers: {'Authorization': 'Bearer $token'}),
       );
       return PagoResponse.fromJson(res.data!);
-    } catch (_) {
-      _offlineSaldo += monto;
-      final rand = Random();
-      final resp = PagoResponse(
-        id: 300 + rand.nextInt(700),
-        folioAutorizacion: 'FOL-${100000 + rand.nextInt(900000)}',
-        estatusTransaccion: 'EXITOSO',
-        codigoRespuesta: 0,
-        mensajeRespuesta: 'Depósito SPEI acreditado exitosamente (Modo Autónomo)',
-        saldoPosterior: _offlineSaldo,
-        numeroCuenta: numCuenta,
-        telefonoReferencia: 'SPEI-${rand.nextInt(999999999)}',
-        precio: monto,
-        fecha: DateTime.now(),
-        productoDescripcion: concepto,
+    } on DioException catch (e) {
+      throw Exception(_extractErrorMessage(e, 'No se pudo procesar el depósito SPEI.'));
+    }
+  }
+
+  // ===================== DISPONIBILIDAD DE ONBOARDING =====================
+  static Future<Map<String, bool>> verificarDisponibilidad({
+    String? correo,
+    String? curp,
+    String? rfc,
+  }) async {
+    _ensureInterceptor();
+    final qp = <String, dynamic>{};
+    if (correo != null && correo.trim().isNotEmpty) qp['correo'] = correo.trim();
+    if (curp != null && curp.trim().isNotEmpty) qp['curp'] = curp.trim().toUpperCase();
+    if (rfc != null && rfc.trim().isNotEmpty) qp['rfc'] = rfc.trim().toUpperCase();
+    if (qp.isEmpty) return {};
+    try {
+      final res = await _dio.get<Map<String, dynamic>>(
+        '/clientes/disponibilidad',
+        queryParameters: qp,
       );
-      _offlineHistorial.insert(0, resp);
-      return resp;
+      final data = res.data ?? {};
+      return {
+        if (data.containsKey('correoDisponible')) 'correoDisponible': data['correoDisponible'] == true,
+        if (data.containsKey('curpDisponible')) 'curpDisponible': data['curpDisponible'] == true,
+        if (data.containsKey('rfcDisponible')) 'rfcDisponible': data['rfcDisponible'] == true,
+      };
+    } catch (_) {
+      return {};
     }
   }
 

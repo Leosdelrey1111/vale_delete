@@ -9,30 +9,14 @@ services:
     envVars:
       - key: PORT
         value: "8088"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: gestopago-db
-          property: connectionString
-      - key: DB_HOST
-        fromDatabase:
-          name: gestopago-db
-          property: host
-      - key: DB_PORT
-        fromDatabase:
-          name: gestopago-db
-          property: port
-      - key: DB_NAME
-        fromDatabase:
-          name: gestopago-db
-          property: database
+      - key: DB_URL
+        sync: false
       - key: DB_USER
-        fromDatabase:
-          name: gestopago-db
-          property: user
-      - key: DB_PASSWORD
-        fromDatabase:
-          name: gestopago-db
-          property: password
+        sync: false
+      - key: DB_PASS
+        sync: false
+      - key: MONGO_URI
+        sync: false
       - key: REDIS_HOST
         fromService:
           type: keyvalue

@@ -3,6 +3,7 @@ package com.proyecto.servicios.model.cliente;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Pattern;
+import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
 import java.io.Serializable;
@@ -11,25 +12,31 @@ import java.io.Serializable;
 @Schema(description = "Información del domicilio del cliente")
 public record DomicilioDTO(
         @NotBlank(message = "La calle es obligatoria")
+        @Size(max = 120, message = "La calle no debe exceder 120 caracteres")
         @Schema(description = "Calle", example = "Av. Insurgentes Sur")
         String calle,
 
         @NotBlank(message = "El número exterior es obligatorio")
+        @Size(max = 20, message = "El número exterior no debe exceder 20 caracteres")
         @Schema(description = "Número exterior", example = "1200")
         String numeroExterior,
 
+        @Size(max = 20, message = "El número interior no debe exceder 20 caracteres")
         @Schema(description = "Número interior", example = "Piso 4, Depto B")
         String numeroInterior,
 
         @NotBlank(message = "La colonia es obligatoria")
+        @Size(max = 100, message = "La colonia no debe exceder 100 caracteres")
         @Schema(description = "Colonia", example = "Del Valle")
         String colonia,
 
         @NotBlank(message = "El municipio o alcaldía es obligatorio")
+        @Size(max = 100, message = "El municipio no debe exceder 100 caracteres")
         @Schema(description = "Municipio o alcaldía", example = "Benito Juárez")
         String municipio,
 
         @NotBlank(message = "El estado es obligatorio")
+        @Size(max = 80, message = "El estado no debe exceder 80 caracteres")
         @Schema(description = "Estado", example = "Ciudad de México")
         String estado,
 
@@ -38,6 +45,7 @@ public record DomicilioDTO(
         @Schema(description = "Código postal de 5 dígitos", example = "03100")
         String codigoPostal,
 
+        @Size(max = 60, message = "El país no debe exceder 60 caracteres")
         @Schema(description = "País", example = "México")
         String pais
 ) implements Serializable {

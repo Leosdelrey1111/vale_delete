@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
 import { userMessage } from '../../core/errors';
+import { PasswordInput } from '../../components/PasswordInput';
 import { authService } from '../../data/authService';
 import { firstError, loginSchema, codigoRecuperacionSchema } from '../../domain/validators';
 
@@ -21,6 +22,7 @@ export function ForgotPasswordPage() {
   const [correo, setCorreo] = useState('');
   const [codigo, setCodigo] = useState('');
   const [nueva, setNueva] = useState('');
+  const [confirmar, setConfirmar] = useState('');
   const [info, setInfo] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState(false);
@@ -48,6 +50,9 @@ export function ForgotPasswordPage() {
     if (pending) return;
     const msg = firstError(codigoRecuperacionSchema.safeParse(codigo.trim())) ?? firstError(passwordSchema.safeParse(nueva));
     if (msg) return setError(msg);
+    if (nueva !== confirmar) {
+      return setError('Las contraseñas ingresadas no coinciden');
+    }
     setPending(true);
     setError(null);
     try {
@@ -75,7 +80,9 @@ export function ForgotPasswordPage() {
             onChange={(e) => {
               const val = e.target.value.replace(/^\s+/, '');
               setCorreo(val);
+              setError(val.length > 0 ? firstError(loginSchema.shape.correo.safeParse(val)) : null);
             }}
+            onBlur={() => setError(firstError(loginSchema.shape.correo.safeParse(correo)))}
             maxLength={254}
             required
           />
@@ -100,19 +107,38 @@ export function ForgotPasswordPage() {
             onChange={(e) => {
               const val = e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase();
               setCodigo(val);
+              setError(val.length > 0 ? firstError(codigoRecuperacionSchema.safeParse(val)) : null);
             }}
+            onBlur={() => setError(firstError(codigoRecuperacionSchema.safeParse(codigo.trim())))}
             autoComplete="one-time-code"
             maxLength={10}
             placeholder="Ej. H7K2P9"
             autoFocus
           />
           <label htmlFor="nueva">Nueva contraseña</label>
-          <input
+          <PasswordInput
             id="nueva"
-            type="password"
             autoComplete="new-password"
             value={nueva}
-            onChange={(e) => setNueva(e.target.value)}
+            onChange={(e) => {
+              const val = e.target.value;
+              setNueva(val);
+              setError(val.length > 0 ? firstError(passwordSchema.safeParse(val)) : null);
+            }}
+            onBlur={() => setError(firstError(passwordSchema.safeParse(nueva)))}
+            maxLength={128}
+          />
+          <label htmlFor="confirmar">Confirmar nueva contraseña</label>
+          <PasswordInput
+            id="confirmar"
+            autoComplete="new-password"
+            value={confirmar}
+            onChange={(e) => {
+              const val = e.target.value;
+              setConfirmar(val);
+              setError(val.length > 0 && val !== nueva ? 'Las contraseñas ingresadas no coinciden' : null);
+            }}
+            onBlur={() => setError(confirmar !== nueva ? 'Las contraseñas ingresadas no coinciden' : null)}
             maxLength={128}
           />
           <div aria-live="polite" className="form-error">

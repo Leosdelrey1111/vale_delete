@@ -7,10 +7,11 @@ interface Props {
   onClose: () => void;
   actions?: ReactNode;
   closeLabel?: string;
+  wide?: boolean;
 }
 
 /** Diálogo modal accesible: role=dialog, aria-modal, Esc para cerrar, foco inicial. */
-export function Dialog({ title, children, onClose, actions, closeLabel = 'Cerrar' }: Props) {
+export function Dialog({ title, children, onClose, actions, closeLabel = 'Cerrar', wide = false }: Props) {
   const ref = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -28,7 +29,7 @@ export function Dialog({ title, children, onClose, actions, closeLabel = 'Cerrar
 
   return (
     <div className="overlay">
-      <div className="dialog" role="dialog" aria-modal="true" aria-labelledby="dialog-title" ref={ref}>
+      <div className={`dialog${wide ? ' dialog-wide' : ''}`} role="dialog" aria-modal="true" aria-labelledby="dialog-title" ref={ref}>
         <h2 id="dialog-title">{title}</h2>
         <div className="dialog-body">{children}</div>
         <div className="dialog-actions">

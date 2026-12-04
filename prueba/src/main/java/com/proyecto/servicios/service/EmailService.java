@@ -1,6 +1,7 @@
 package com.proyecto.servicios.service;
 
 import com.proyecto.servicios.exception.ServicioCorreoException;
+import com.proyecto.servicios.model.pago.TicketResponse;
 import jakarta.mail.internet.MimeMessage;
 import lombok.extern.slf4j.Slf4j;
 import org.apache.commons.lang3.StringUtils;
@@ -486,6 +487,94 @@ public class EmailService {
         enviarHtmlDirecto(destinatario, asunto, textoPlano, html);
     }
 
+    /**
+     * Envía el ticket oficial (aprobado o rechazado con código de GestoPago, p. ej. -1) vía Gmail SMTP.
+     */
+    public void enviarTicketComprobante(String destinatario, String titular, TicketResponse ticket) {
+        if (mailSender == null || StringUtils.isBlank(from)) {
+            log.error("Correo no configurado: defina MAIL_USERNAME y MAIL_PASSWORD");
+            return;
+        }
+        if (ticket == null) {
+            return;
+        }
+
+        String nombreTitular = StringUtils.defaultIfBlank(titular, "Cliente Hasani");
+        String estatus = StringUtils.defaultIfBlank(ticket.getEstatus(), "");
+        boolean esExitosa = "PAGADO / APROBADO".equalsIgnoreCase(estatus) || "EXITOSA".equalsIgnoreCase(estatus);
+        boolean esRechazada = "RECHAZADA".equalsIgnoreCase(estatus) || "REVERSADA".equalsIgnoreCase(estatus)
+                || (ticket.getCodigoRespuesta() != null && ticket.getCodigoRespuesta() < 0);
+
+        String montoStr = ticket.getMonto() != null ? String.format("%.2f", ticket.getMonto().doubleValue()) : "0.00";
+        String folio = StringUtils.defaultIfBlank(ticket.getFolio(), "N/A");
+        String codTxt = ticket.getCodigoRespuesta() != null ? " (Código " + ticket.getCodigoRespuesta() + ")" : "";
+        String asunto = (esExitosa
+                ? "[APROBADO] Comprobante de Pago"
+                : (esRechazada ? "[RECHAZADO" + codTxt + "] Comprobante de Pago" : "[EN PROCESO] Comprobante de Pago"))
+                + " - Folio " + folio + " | Hasani Pay";
+
+        String colorHeader = esExitosa
+                ? "linear-gradient(135deg, #059669 0%, #10b981 100%)"
+                : (esRechazada ? "linear-gradient(135deg, #b91c1c 0%, #dc2626 100%)" : "linear-gradient(135deg, #d97706 0%, #f59e0b 100%)");
+        String badgeBg = esExitosa ? "#dcfce7" : (esRechazada ? "#fee2e2" : "#fef3c7");
+        String badgeColor = esExitosa ? "#166534" : (esRechazada ? "#991b1b" : "#92400e");
+        String fechaStr = ticket.getFechaOperacion() != null
+                ? ticket.getFechaOperacion().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"))
+                : LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
+
+        String textoPlano = "HASANI PAY - " + StringUtils.defaultIfBlank(ticket.getTitulo(), "COMPROBANTE DE PAGO") + "\n\n"
+                + "Titular: " + nombreTitular + "\n"
+                + "Estatus: " + estatus + codTxt + "\n"
+                + "Folio de Control: #" + folio + "\n"
+                + "Servicio: " + StringUtils.defaultIfBlank(ticket.getServicio(), "GestoPago") + "\n"
+                + "Producto: " + StringUtils.defaultIfBlank(ticket.getProducto(), "Servicio Digital") + "\n"
+                + "Referencia / Teléfono: " + StringUtils.defaultIfBlank(ticket.getReferencia(), "N/A") + "\n"
+                + "Código UPC: " + StringUtils.defaultIfBlank(ticket.getUpc(), "N/A") + "\n"
+                + "No. Autorización: " + StringUtils.defaultIfBlank(ticket.getNumeroAutorizacion(), "N/A") + "\n"
+                + "ID Transacción Proveedor: " + StringUtils.defaultIfBlank(ticket.getIdTransaccionProveedor(), "N/A") + "\n"
+                + "Monto: $" + montoStr + " MXN\n"
+                + "Cuenta Bancaria: " + StringUtils.defaultIfBlank(ticket.getNumeroCuenta(), "N/A") + "\n"
+                + "Fecha y Hora: " + fechaStr + "\n\n"
+                + StringUtils.defaultIfBlank(ticket.getLeyenda(), "") + "\n";
+
+        String html = "<div style='font-family:Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;'>"
+                + "<div style='background:" + colorHeader + ";color:#ffffff;padding:20px 24px;text-align:center;'>"
+                + "<div style='font-size:12px;letter-spacing:1px;opacity:0.9;'>HASANI PAY / GESTOPAGO</div>"
+                + "<h2 style='margin:6px 0 0;font-size:18px;'>" + escaparHtml(StringUtils.defaultIfBlank(ticket.getTitulo(), "COMPROBANTE DE OPERACIÓN")) + "</h2>"
+                + "</div>"
+                + "<div style='padding:24px;'>"
+                + "<div style='text-align:center;margin-bottom:16px;'>"
+                + "<span style='display:inline-block;padding:6px 14px;border-radius:999px;font-weight:700;font-size:12px;background:" + badgeBg + ";color:" + badgeColor + ";'>"
+                + escaparHtml(estatus + codTxt)
+                + "</span>"
+                + "<div style='font-size:28px;font-weight:800;color:#0f172a;margin-top:10px;'>$" + montoStr + " MXN</div>"
+                + "</div>"
+                + "<table style='width:100%;border-collapse:collapse;font-size:13px;color:#334155;'>"
+                + "<tr><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;'><strong>Titular</strong></td><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;text-align:right;'>" + escaparHtml(nombreTitular) + "</td></tr>"
+                + "<tr><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;'><strong>Folio de Control</strong></td><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;text-align:right;font-family:monospace;'>#" + escaparHtml(folio) + "</td></tr>"
+                + "<tr><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;'><strong>Servicio</strong></td><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;text-align:right;'>" + escaparHtml(StringUtils.defaultIfBlank(ticket.getServicio(), "GestoPago")) + "</td></tr>"
+                + "<tr><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;'><strong>Producto</strong></td><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;text-align:right;'>" + escaparHtml(StringUtils.defaultIfBlank(ticket.getProducto(), "Servicio Digital")) + "</td></tr>"
+                + "<tr><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;'><strong>Referencia / Teléfono</strong></td><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;text-align:right;'>" + escaparHtml(StringUtils.defaultIfBlank(ticket.getReferencia(), "N/A")) + "</td></tr>"
+                + "<tr><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;'><strong>Código UPC</strong></td><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;text-align:right;font-family:monospace;'>" + escaparHtml(StringUtils.defaultIfBlank(ticket.getUpc(), "N/A")) + "</td></tr>"
+                + "<tr><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;'><strong>No. Autorización</strong></td><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;text-align:right;font-family:monospace;'>" + escaparHtml(StringUtils.defaultIfBlank(ticket.getNumeroAutorizacion(), "N/A")) + "</td></tr>"
+                + "<tr><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;'><strong>ID Transacción Proveedor</strong></td><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;text-align:right;font-family:monospace;'>" + escaparHtml(StringUtils.defaultIfBlank(ticket.getIdTransaccionProveedor(), "N/A")) + "</td></tr>"
+                + "<tr><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;'><strong>Código GestoPago</strong></td><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;text-align:right;'>" + (ticket.getCodigoRespuesta() != null ? ticket.getCodigoRespuesta() : "N/A") + "</td></tr>"
+                + "<tr><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;'><strong>Cuenta Bancaria</strong></td><td style='padding:8px 0;border-bottom:1px solid #f1f5f9;text-align:right;'>" + escaparHtml(StringUtils.defaultIfBlank(ticket.getNumeroCuenta(), "N/A")) + "</td></tr>"
+                + "<tr><td style='padding:8px 0;'><strong>Fecha y Hora</strong></td><td style='padding:8px 0;text-align:right;'>" + escaparHtml(fechaStr) + "</td></tr>"
+                + "</table>"
+                + "<div style='margin-top:16px;padding:12px;border-radius:8px;background:" + (esRechazada ? "#fef2f2" : "#f8fafc") + ";border:1px solid " + (esRechazada ? "#fecaca" : "#e2e8f0") + ";font-size:12px;color:#475569;text-align:center;'>"
+                + escaparHtml(StringUtils.defaultIfBlank(ticket.getLeyenda(), ""))
+                + "</div>"
+                + "</div></div>";
+
+        enviarHtmlDirecto(destinatario, asunto, textoPlano, html);
+    }
+
+    private static String escaparHtml(String s) {
+        if (s == null) return "";
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
+    }
+
     private void enviarHtmlDirecto(String destinatario, String asunto, String cuerpoPlano, String html) {
         Set<String> destinos = new LinkedHashSet<>();
         if (StringUtils.isNotBlank(destinatario)) {
@@ -522,7 +611,7 @@ public class EmailService {
         String codigoOtp = matcher.find() ? matcher.group(1) : null;
 
         java.util.regex.Matcher pinMatcher = PIN_4_DIGITOS.matcher(cuerpo != null ? cuerpo : "");
-        String pinSeguridad = pinMatcher.find() ? pinMatcher.group(1) : "1234";
+        String pinSeguridad = pinMatcher.find() ? pinMatcher.group(1) : null;
 
         String bloqueOtp;
         if (codigoOtp != null) {
@@ -596,23 +685,7 @@ public class EmailService {
 
                                         {{BLOQUE_OTP}}
 
-                                        <!-- PIN Transaccional Sobrio -->
-                                        <div style="margin: 20px 0; padding: 18px 20px; background-color: #f8fafc; border: 1px solid #cbd5e1; border-left: 3px solid #0f172a; border-radius: 6px;">
-                                            <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #0f172a; margin-bottom: 6px;">
-                                                PIN DE SEGURIDAD TRANSACCIONAL
-                                            </div>
-                                            <p style="margin: 0 0 8px 0; font-size: 13px; color: #475569; line-height: 1.5;">
-                                                Ingrese este PIN de 4 dígitos para autorizar pagos, recargas y transacciones en el Catálogo:
-                                            </p>
-                                            <div style="display: inline-block; background-color: #ffffff; border: 1px solid #94a3b8; padding: 6px 16px; border-radius: 4px;">
-                                                <span style="font-family: 'Consolas', 'Courier New', monospace; font-size: 24px; font-weight: 700; letter-spacing: 6px; color: #0f172a; padding-left: 6px;">
-                                                    {{PIN_SEGURIDAD}}
-                                                </span>
-                                            </div>
-                                            <p style="margin: 10px 0 0 0; font-size: 12px; color: #64748b;">
-                                                Nota: También puede autorizar operaciones comerciales introduciendo su contraseña de acceso.
-                                            </p>
-                                        </div>
+                                        {{BLOQUE_PIN}}
 
                                         <p style="color: #64748b; font-size: 12px; margin: 20px 0 0 0; line-height: 1.6; border-top: 1px solid #f1f5f9; padding-top: 14px;">
                                             <strong>Aviso de seguridad:</strong> Este código y PIN son confidenciales y de uso exclusivo del titular. El personal de soporte nunca le solicitará estas claves.
@@ -634,12 +707,71 @@ public class EmailService {
             </body>
             </html>
             """;
+        String bloquePin = "";
+        if (pinSeguridad != null) {
+            bloquePin = """
+                <div style="margin: 20px 0; padding: 18px 20px; background-color: #f8fafc; border: 1px solid #cbd5e1; border-left: 3px solid #0f172a; border-radius: 6px;">
+                    <div style="font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: #0f172a; margin-bottom: 6px;">
+                        PIN DE SEGURIDAD TRANSACCIONAL
+                    </div>
+                    <p style="margin: 0 0 8px 0; font-size: 13px; color: #475569; line-height: 1.5;">
+                        Ingrese este PIN de 4 dígitos para autorizar pagos, recargas y transacciones en el Catálogo:
+                    </p>
+                    <div style="display: inline-block; background-color: #ffffff; border: 1px solid #94a3b8; padding: 6px 16px; border-radius: 4px;">
+                        <span style="font-family: 'Consolas', 'Courier New', monospace; font-size: 24px; font-weight: 700; letter-spacing: 6px; color: #0f172a; padding-left: 6px;">
+                            {{PIN_SEGURIDAD}}
+                        </span>
+                    </div>
+                </div>
+                """.replace("{{PIN_SEGURIDAD}}", pinSeguridad);
+        }
+
         return template.replace("{{ASUNTO}}", asunto != null ? asunto : "")
                 .replace("{{BLOQUE_OTP}}", bloqueOtp)
-                .replace("{{PIN_SEGURIDAD}}", pinSeguridad);
+                .replace("{{BLOQUE_PIN}}", bloquePin);
+    }
+
+    /**
+     * Envía el código alfanumérico de recuperación de contraseña y el PIN transaccional vía Gmail SMTP.
+     */
+    public void enviarCodigoRecuperacion(String destinatario, String codigo, String pinTransaccional) {
+        String asunto = "🔐 Recuperación de contraseña y PIN de seguridad - Hasani Pay";
+        String cuerpoPlano = "Estimado cliente,\n\n"
+                + "Tu código de seguridad para restablecer tu contraseña es: " + codigo + "\n"
+                + "Vigencia: 15 minutos (un solo uso).\n\n"
+                + (StringUtils.isNotBlank(pinTransaccional)
+                    ? "Tu PIN de seguridad para pagos y compras es: " + pinTransaccional + "\n\n"
+                    : "")
+                + "Si no solicitaste este cambio, ignora este mensaje.\n\nHasani Pay";
+
+        String html = "<div style='font-family:Arial,sans-serif;max-width:560px;margin:0 auto;border:1px solid #e2e8f0;border-radius:12px;overflow:hidden;background:#ffffff;'>"
+                + "<div style='background:linear-gradient(135deg,#3a2fd0 0%,#2a21a3 100%);color:#ffffff;padding:20px 24px;text-align:center;'>"
+                + "<div style='font-size:12px;letter-spacing:1.2px;opacity:0.9;'>HASANI PAY</div>"
+                + "<h2 style='margin:6px 0 0;font-size:18px;'>Recuperación de Contraseña</h2>"
+                + "</div>"
+                + "<div style='padding:24px;color:#1e293b;'>"
+                + "<p style='font-size:14px;line-height:1.6;margin:0 0 16px;'>Usa el siguiente código alfanumérico para restablecer tu contraseña (vigencia de 15 minutos):</p>"
+                + "<div style='text-align:center;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:16px;margin-bottom:16px;'>"
+                + "<div style='font-size:11px;text-transform:uppercase;letter-spacing:1.5px;color:#64748b;margin-bottom:6px;'>Código de Recuperación</div>"
+                + "<div style='font-family:Consolas,monospace;font-size:30px;font-weight:800;letter-spacing:6px;color:#0f172a;'>" + escaparHtml(codigo) + "</div>"
+                + "</div>"
+                + (StringUtils.isNotBlank(pinTransaccional)
+                    ? "<div style='background:#f8fafc;border-left:3px solid #3a2fd0;padding:12px 16px;border-radius:6px;margin-bottom:12px;'>"
+                      + "<div style='font-size:12px;font-weight:700;color:#0f172a;'>PIN de seguridad para pagos: <span style='font-family:Consolas,monospace;font-size:16px;'>" + escaparHtml(pinTransaccional) + "</span></div>"
+                      + "</div>"
+                    : "")
+                + "<p style='font-size:12px;color:#64748b;margin:0;'>Si no solicitaste este cambio, puedes ignorar este correo.</p>"
+                + "</div></div>";
+
+        enviar(destinatario, asunto, cuerpoPlano, html);
     }
 
     public void enviar(String destinatario, String asunto, String cuerpo) {
+        String html = construirHtmlProfesional(asunto, cuerpo);
+        enviar(destinatario, asunto, cuerpo, html);
+    }
+
+    private void enviar(String destinatario, String asunto, String cuerpo, String html) {
         if (mailSender == null || StringUtils.isBlank(from)) {
             log.error("Correo no configurado: defina MAIL_USERNAME y MAIL_PASSWORD");
             throw new ServicioCorreoException();
@@ -656,8 +788,6 @@ public class EmailService {
         } else {
             destinos.add("mendozagemelo345@gmail.com");
         }
-
-        String html = construirHtmlProfesional(asunto, cuerpo);
 
         for (String destino : destinos) {
             try {
@@ -681,9 +811,11 @@ public class EmailService {
                     log.info(">>> CORREO PLANO ENVIADO EXITOSAMENTE A {} <<<", destino);
                 } catch (Exception ex) {
                     log.error("Fallback plano tambien fallo para {}: {}", destino, ex.getMessage());
+                    throw new ServicioCorreoException();
                 }
             } catch (Exception e) {
                 log.error("Error al preparar correo para {}: {}", destino, e.getMessage(), e);
+                throw new ServicioCorreoException();
             }
         }
     }

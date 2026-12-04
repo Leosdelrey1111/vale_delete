@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { config } from '../../core/config';
 import { isAppError, userMessage } from '../../core/errors';
 import type { PaymentApi } from '../../data/paymentService';
+import { classifyPayment, rejectionMessage } from '../../domain/ticket';
 import type { Payment, PaymentRequest } from '../../domain/types';
 
 export type OutcomeKind = 'success' | 'rejected' | 'pending' | 'comm_error' | 'timeout' | 'error';
@@ -20,11 +21,11 @@ export const UNRESOLVED: OutcomeKind[] = ['pending', 'comm_error', 'timeout'];
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function classify(p: Payment): Outcome | null {
-  switch (p.estatusTransaccion) {
-    case 'EXITOSA':
+  switch (classifyPayment(p)) {
+    case 'success':
       return { kind: 'success', message: p.mensaje ?? 'Pago realizado con éxito.', payment: p };
-    case 'RECHAZADA':
-      return { kind: 'rejected', message: p.mensaje ?? 'El pago fue rechazado.', payment: p };
+    case 'rejected':
+      return { kind: 'rejected', message: rejectionMessage(p), payment: p };
     default:
       return null;
   }
@@ -85,7 +86,10 @@ export function usePurchase({ api, pollDelayMs = config.paymentPollDelayMs, maxP
             const d = classify(st);
             if (d) return finish(d);
           } catch (e) {
-            if (isAppError(e) && e.kind === 'session') return; // logout global en curso
+            if (isAppError(e) && e.kind === 'session') {
+              finish({ kind: 'error', message: userMessage(e) });
+              return;
+            }
           }
         }
         finish({

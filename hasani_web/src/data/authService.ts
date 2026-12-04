@@ -221,90 +221,38 @@ export const authService = {
     return resolverCpOffline(cp);
   },
 
-  register: async (body: RegistroRequest) => {
-    try {
-      return await apiClient.post<unknown>('/clientes', body, { auth: false, timeoutMs: 3000 });
-    } catch {
-      // Guardar localmente para modo offline
-      const numCta = '00' + Math.floor(10000000 + Math.random() * 90000000);
-      try {
-        localStorage.setItem(`offline_user_${body.correo.trim().toLowerCase()}`, JSON.stringify({
-          ...body,
-          numeroCuenta: numCta,
-          clabe: '012180' + numCta + '01',
-          saldo: 1000,
-        }));
-      } catch {}
-      return {
-        id: Math.floor(2000 + Math.random() * 1000),
-        mensaje: 'Cliente registrado exitosamente (Modo Autónomo Local)',
-        cuentas: [{ numeroCuenta: numCta, saldo: 1000, estatus: 'ACTIVA' }],
-      };
-    }
+  checkDisponibilidad: async (params: { correo?: string; curp?: string; rfc?: string }) => {
+    const query = new URLSearchParams();
+    if (params.correo?.trim()) query.set('correo', params.correo.trim());
+    if (params.curp?.trim()) query.set('curp', params.curp.trim().toUpperCase());
+    if (params.rfc?.trim()) query.set('rfc', params.rfc.trim().toUpperCase());
+    const qs = query.toString();
+    if (!qs) return {} as { correoDisponible?: boolean; curpDisponible?: boolean; rfcDisponible?: boolean };
+    return apiClient.get<{ correoDisponible?: boolean; curpDisponible?: boolean; rfcDisponible?: boolean }>(
+      `/clientes/disponibilidad?${qs}`,
+      { auth: false, timeoutMs: 3500 },
+    );
   },
 
-  login: async (correo: string, password: string, forzarCierreSesion?: boolean) => {
+  register: (body: RegistroRequest) =>
+    apiClient.post<unknown>('/clientes', body, { auth: false }),
+
+  login: (correo: string, password: string, forzarCierreSesion?: boolean) => {
     const body: LoginRequest = {
       correo: correo.trim(),
       password,
       plataforma: config.plataforma,
       ...(forzarCierreSesion ? { forzarCierreSesion: true } : {}),
     };
-    try {
-      return await apiClient.post<LoginResponse>('/auth/login', body, { auth: false, timeoutMs: 2500 });
-    } catch {
-      // Fallback offline resiliente
-      return {
-        requiere2fa: false,
-        challengeId: 'OFFLINE_' + correo.trim().toLowerCase(),
-        requiereEnrolamiento: false,
-      };
-    }
+    return apiClient.post<LoginResponse>('/auth/login', body, { auth: false });
   },
 
-  verify: async (challengeId: string, codigoOtp: string) => {
-    if (challengeId.startsWith('OFFLINE_')) {
-      const correo = challengeId.replace('OFFLINE_', '');
-      const rawUser = localStorage.getItem(`offline_user_${correo}`);
-      let user: any = null;
-      if (rawUser) {
-        try { user = JSON.parse(rawUser); } catch {}
-      }
-      return {
-        token: 'offline_token_' + Date.now(),
-        correo: correo,
-        clienteId: 1004,
-        numCuenta: user?.numeroCuenta || '0075875798',
-        saldo: user?.saldo || 54200.0,
-        pinSeguridad: '1234',
-        rol: (correo.includes('admin') ? 'ADMIN' : 'USER') as any,
-        sessionId: 'offline_session_local',
-        plataforma: 'WEB' as any,
-        expiraEnMs: 86400000,
-      };
-    }
-
-    try {
-      return await apiClient.post<VerifyResponse>(
-        '/auth/2fa/verify',
-        { challengeId, codigoOtp, plataforma: config.plataforma },
-        { auth: false, timeoutMs: 3000 },
-      );
-    } catch {
-      return {
-        token: 'offline_token_' + Date.now(),
-        correo: 'calvillovaleria15@gmail.com',
-        clienteId: 1004,
-        numCuenta: '0075875798',
-        saldo: 54200.0,
-        pinSeguridad: '1234',
-        rol: 'ADMIN' as any,
-        sessionId: 'offline_session_local',
-        plataforma: 'WEB' as any,
-        expiraEnMs: 86400000,
-      };
-    }
-  },
+  verify: (challengeId: string, codigoOtp: string) =>
+    apiClient.post<VerifyResponse>(
+      '/auth/2fa/verify',
+      { challengeId, codigoOtp, plataforma: config.plataforma },
+      { auth: false },
+    ),
 
   forgotPassword: (correo: string) =>
     apiClient.post<{ mensaje?: string }>('/auth/password/forgot', { correo: correo.trim() }, { auth: false }),

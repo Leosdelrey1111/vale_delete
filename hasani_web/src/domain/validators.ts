@@ -1,12 +1,12 @@
 import { z } from 'zod';
 
 export const loginSchema = z.object({
-  correo: z.string().trim().min(1, 'El correo no puede estar vacío ni contener solo espacios').max(254, 'Correo demasiado largo').email('Correo con formato inválido'),
+  correo: z.string().trim().min(1, 'El correo no puede estar vacío ni contener solo espacios').max(120, 'Correo demasiado largo').email('Correo con formato inválido'),
   password: z
     .string()
     .refine((v) => v.trim().length > 0, 'La contraseña no puede contener únicamente espacios en blanco')
     .refine((v) => v.length >= 8, 'La contraseña debe contener al menos 8 caracteres')
-    .max(128, 'Contraseña demasiado larga'),
+    .max(72, 'Contraseña demasiado larga'),
 });
 
 const TOTP = /^\d{6}$/;
@@ -32,18 +32,118 @@ export const codigoRecuperacionSchema = z
   .min(1, 'El código o PIN no puede estar vacío ni contener solo espacios')
   .regex(/^[A-Za-z0-9]{4,10}$/, 'El código o PIN debe contener entre 4 y 10 caracteres alfanuméricos');
 
+export interface ReferenciaRule {
+  tipo: string;
+  label: string;
+  placeholder: string;
+  min: number;
+  max: number;
+  digitsOnly: boolean;
+}
+
+export function getReferenciaRule(product?: { categoria?: string; descripcion?: string }): ReferenciaRule {
+  const cat = (product?.categoria ?? '').toUpperCase();
+  const desc = (product?.descripcion ?? '').toLowerCase();
+
+  if (
+    cat === 'TELEFONIA' ||
+    cat === 'TELCO' ||
+    desc.includes('telcel') ||
+    desc.includes('at&t') ||
+    desc.includes('att') ||
+    desc.includes('movistar') ||
+    desc.includes('bait') ||
+    desc.includes('unefon') ||
+    desc.includes('virgin') ||
+    desc.includes('recarga tiempo aire') ||
+    desc.includes('recarga')
+  ) {
+    return {
+      tipo: 'Telefonía móvil',
+      label: 'Teléfono o referencia (10 dígitos)',
+      placeholder: 'Ej. 5512345678',
+      min: 10,
+      max: 10,
+      digitsOnly: true,
+    };
+  }
+  if (desc.includes('telmex')) {
+    return {
+      tipo: 'Telefonía / Internet Telmex',
+      label: 'Número Telmex (10 dígitos)',
+      placeholder: 'Ej. 5512345678',
+      min: 10,
+      max: 10,
+      digitsOnly: true,
+    };
+  }
+  if (desc.includes('cfe')) {
+    return {
+      tipo: 'Energía eléctrica CFE',
+      label: 'Número de servicio CFE / RPU (12 a 30 dígitos)',
+      placeholder: 'Ej. 123456789012',
+      min: 12,
+      max: 30,
+      digitsOnly: true,
+    };
+  }
+  if (desc.includes('izzi') || desc.includes('totalplay')) {
+    return {
+      tipo: 'Internet / TV de paga',
+      label: 'Número de contrato o cuenta (8 a 16 dígitos)',
+      placeholder: 'Ej. 1234567890',
+      min: 8,
+      max: 16,
+      digitsOnly: true,
+    };
+  }
+  if (cat === 'ENTRETENIMIENTO' || cat === 'METODO_PAGO') {
+    return {
+      tipo: cat === 'METODO_PAGO' ? 'Método de pago' : 'Entretenimiento',
+      label: 'Referencia o identificador (6 a 20 caracteres)',
+      placeholder: 'Ej. 5512345678',
+      min: 6,
+      max: 20,
+      digitsOnly: false,
+    };
+  }
+  return {
+    tipo: 'Servicio',
+    label: 'Referencia del servicio (6 a 30 caracteres)',
+    placeholder: 'Ej. 5512345678',
+    min: 6,
+    max: 30,
+    digitsOnly: false,
+  };
+}
+
 export const referenciaSchema = z
   .string()
   .trim()
   .min(1, 'La referencia no puede estar vacía ni contener solo espacios')
   .regex(/^[0-9A-Za-z-]{6,30}$/, 'Entre 6 y 30 caracteres alfanuméricos o guion');
 
+export function referenciaSchemaFor(product?: { categoria?: string; descripcion?: string }) {
+  const rule = getReferenciaRule(product);
+  const pattern = rule.digitsOnly
+    ? new RegExp(`^\\d{${rule.min},${rule.max}}$`)
+    : new RegExp(`^[0-9A-Za-z-]{${rule.min},${rule.max}}$`);
+  const msg =
+    rule.min === rule.max
+      ? `${rule.tipo}: ingresa exactamente ${rule.min} ${rule.digitsOnly ? 'dígitos numéricos' : 'caracteres'}`
+      : `${rule.tipo}: ingresa entre ${rule.min} y ${rule.max} ${rule.digitsOnly ? 'dígitos numéricos' : 'caracteres alfanuméricos o guion'}`;
+  return z
+    .string()
+    .trim()
+    .min(1, 'La referencia no puede estar vacía ni contener solo espacios')
+    .regex(pattern, msg);
+}
+
 export const pinSchema = z
   .string()
   .trim()
   .min(1, 'El PIN no puede estar vacío ni contener solo espacios')
-  .regex(/^\d{4}$/, 'El PIN debe contener exactamente 4 dígitos numéricos')
-  .max(32, 'PIN demasiado largo');
+  .regex(/^\d{4}$/, 'Ingresa tu PIN de seguridad de 4 dígitos numéricos');
 
 export function montoSchema(min?: number, max?: number) {
   return z

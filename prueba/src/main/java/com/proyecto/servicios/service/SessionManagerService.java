@@ -307,16 +307,20 @@ public class SessionManagerService {
             localPinStore.put(kUser, pinLimpio);
             try {
                 if (redisTemplate != null) redisTemplate.opsForValue().set(kUser, pinLimpio, PIN_TTL);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                log.warn("No se pudo guardar PIN en Redis para uid={}: {}", usuarioId, e.getMessage());
+            }
         }
         if (StringUtils.isNotBlank(correo)) {
             String kMail = REDIS_PREFIX_PIN + "mail:" + correo.trim().toLowerCase();
             localPinStore.put(kMail, pinLimpio);
             try {
                 if (redisTemplate != null) redisTemplate.opsForValue().set(kMail, pinLimpio, PIN_TTL);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                log.warn("No se pudo guardar PIN en Redis para correo={}: {}", correo, e.getMessage());
+            }
         }
-        log.info("PIN transaccional aleatorio registrado para usuarioId={} correo={} (PIN: {})", usuarioId, correo, pinLimpio);
+        log.info("PIN transaccional aleatorio registrado para usuarioId={} correo={}", usuarioId, correo);
     }
 
     public String obtenerPinTransaccional(Integer usuarioId, String correo) {
@@ -325,14 +329,18 @@ public class SessionManagerService {
             String kUser = REDIS_PREFIX_PIN + "uid:" + usuarioId;
             try {
                 if (redisTemplate != null) pin = redisTemplate.opsForValue().get(kUser);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                log.debug("Fallback local al leer PIN en Redis uid={}: {}", usuarioId, e.getMessage());
+            }
             if (pin == null) pin = localPinStore.get(kUser);
         }
         if (pin == null && StringUtils.isNotBlank(correo)) {
             String kMail = REDIS_PREFIX_PIN + "mail:" + correo.trim().toLowerCase();
             try {
                 if (redisTemplate != null) pin = redisTemplate.opsForValue().get(kMail);
-            } catch (Exception ignored) {}
+            } catch (Exception e) {
+                log.debug("Fallback local al leer PIN en Redis correo={}: {}", correo, e.getMessage());
+            }
             if (pin == null) pin = localPinStore.get(kMail);
         }
         return pin;

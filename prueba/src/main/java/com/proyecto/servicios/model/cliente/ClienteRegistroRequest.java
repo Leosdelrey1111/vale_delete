@@ -83,23 +83,30 @@ public record ClienteRegistroRequest(
         DomicilioDTO domicilio,
 
         @NotBlank(message = "La ocupación es obligatoria")
+        @Size(max = 100, message = "La ocupación no debe exceder 100 caracteres")
         @Schema(description = "Ocupación o profesión", example = "Ingeniera de Software")
         String ocupacion,
 
         @NotBlank(message = "La empresa es obligatoria")
+        @Size(max = 100, message = "La empresa no debe exceder 100 caracteres")
         @Schema(description = "Empresa o centro de trabajo", example = "Tecnologías Financieras S.A.")
         String empresa,
 
         @NotNull(message = "El ingreso mensual es obligatorio")
         @DecimalMin(value = "0.01", inclusive = true, message = "El ingreso mensual debe ser mayor a cero")
+        @Digits(integer = 10, fraction = 2, message = "El ingreso mensual debe tener máximo 10 enteros y 2 decimales")
         @Schema(description = "Ingreso mensual comprobable (mayor a cero)", example = "45000.00")
         BigDecimal ingresoMensual,
 
         @NotBlank(message = "La contraseña es obligatoria")
+        @Size(min = 8, max = 72, message = "La contraseña debe tener entre 8 y 72 caracteres")
+        @Pattern(regexp = "^(?=.*[a-z])(?=.*[A-Z])(?=.*\\d)(?=.*[@$!%*?&._#-])[A-Za-z\\d@$!%*?&._#-]{8,72}$",
+                message = "La contraseña debe incluir mayúscula, minúscula, número y carácter especial (@$!%*?&._#-)")
         @Schema(description = "Contraseña de acceso para el usuario del cliente", example = "Segura123!")
         String password,
 
         @DecimalMin(value = "0.0", inclusive = true, message = "El saldo inicial no puede ser negativo")
+        @Digits(integer = 10, fraction = 2, message = "El saldo inicial debe tener máximo 10 enteros y 2 decimales")
         @Schema(description = "Saldo inicial de apertura de la cuenta bancaria", example = "1000.00")
         BigDecimal saldoInicial
 ) implements Serializable {
@@ -145,8 +152,8 @@ public record ClienteRegistroRequest(
         if (estadoCivil == null || estadoCivil.trim().isEmpty()) {
             throw new IllegalArgumentException("El estado civil es obligatorio y no puede contener solo espacios");
         }
-        if (correo == null || correo.trim().isEmpty() || !correo.trim().matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
-            throw new IllegalArgumentException("El correo electrónico no puede estar vacío ni contener solo espacios");
+        if (correo == null || correo.trim().isEmpty() || !correo.trim().matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
+            throw new IllegalArgumentException("El correo electrónico debe tener un formato válido");
         }
         if (telefonoMovil != null && !telefonoMovil.isBlank() && !telefonoMovil.trim().matches("^\\d{10}$")) {
             throw new IllegalArgumentException("El teléfono móvil debe contener exactamente 10 dígitos numéricos");

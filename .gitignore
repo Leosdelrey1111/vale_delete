@@ -12,5 +12,12 @@ dossier_builder/
 *.png
 sample_*.json
 .appdata/
+.env
+.env.*
+*.log
+node_modules/
+build/
+.gradle/
+.dart_tool/
 
 

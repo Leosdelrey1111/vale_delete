@@ -14,6 +14,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.converter.HttpMessageNotReadableException;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingRequestHeaderException;
@@ -104,7 +105,8 @@ public class GlobalExceptionHandler {
             ClienteNotFoundException.class,
             CuentaNotFoundException.class,
             UsuarioNotFoundException.class,
-            ProductoNoEncontradoException.class
+            ProductoNoEncontradoException.class,
+            RecursoNoEncontradoException.class
     })
     public ResponseEntity<ErrorResponse> handleNotFound(RuntimeException ex) {
         log.warn("Recurso no encontrado: {}", sanitizar(ex.getMessage()));
@@ -128,12 +130,19 @@ public class GlobalExceptionHandler {
         return build(HttpStatus.UNAUTHORIZED, "CREDENCIALES_INVALIDAS", ex.getMessage());
     }
 
+    @ExceptionHandler(NumberFormatException.class)
+    public ResponseEntity<ErrorResponse> handleNumberFormat(NumberFormatException ex) {
+        log.warn("Formato numérico inválido: {}", sanitizar(ex.getMessage()));
+        return build(HttpStatus.BAD_REQUEST, "VALIDACION", "El formato numérico proporcionado es inválido");
+    }
+
     @ExceptionHandler({
             ContrasenaInvalidaException.class,
             MontoInvalidoException.class,
             SaldoInsuficienteException.class,
             ClienteBusinessException.class,
-            IllegalArgumentException.class
+            IllegalArgumentException.class,
+            IllegalStateException.class
     })
     public ResponseEntity<ErrorResponse> handleBadRequest(RuntimeException ex) {
         log.warn("Validación o regla de negocio no cumplida: {}", sanitizar(ex.getMessage()));
@@ -142,25 +151,33 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ConstraintViolationException.class)
     public ResponseEntity<ErrorResponse> handleConstraintViolation(ConstraintViolationException ex) {
+        java.util.Map<String, Object> detalles = new java.util.LinkedHashMap<>();
+        ex.getConstraintViolations().forEach(v -> {
+            String path = v.getPropertyPath().toString();
+            String field = path.contains(".") ? path.substring(path.lastIndexOf('.') + 1) : path;
+            detalles.put(field, v.getMessage());
+        });
         String msg = ex.getConstraintViolations().stream()
                 .findFirst().map(ConstraintViolation::getMessage).orElse("Parámetros de entrada inválidos");
-        return build(HttpStatus.BAD_REQUEST, "VALIDACION", msg);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ErrorResponse.of("VALIDACION", sanitizar(msg), detalles));
     }
 
     @ExceptionHandler(HttpMessageNotReadableException.class)
     public ResponseEntity<ErrorResponse> handleNotReadable(HttpMessageNotReadableException ex) {
-        Throwable root = ex.getMostSpecificCause();
-        String msg = (root instanceof IllegalArgumentException && root.getMessage() != null)
-                ? root.getMessage() : "Formato o datos de petición inválidos";
-        return build(HttpStatus.BAD_REQUEST, "VALIDACION", msg);
+        log.warn("Cuerpo de solicitud ilegible: {}", ex.getClass().getSimpleName());
+        return build(HttpStatus.BAD_REQUEST, "VALIDACION", "Formato o datos de petición inválidos");
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException ex) {
+        java.util.Map<String, Object> detalles = new java.util.LinkedHashMap<>();
+        ex.getBindingResult().getFieldErrors().forEach(e -> detalles.put(e.getField(), e.getDefaultMessage()));
         String msg = ex.getBindingResult().getFieldErrors().stream()
                 .findFirst().map(e -> e.getField() + ": " + e.getDefaultMessage())
                 .orElse("Parámetros de entrada inválidos");
-        return build(HttpStatus.BAD_REQUEST, "VALIDACION", msg);
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ErrorResponse.of("VALIDACION", sanitizar(msg), detalles));
     }
 
     @ExceptionHandler(MissingRequestHeaderException.class)
@@ -175,12 +192,17 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public ResponseEntity<ErrorResponse> handleMetodo(HttpRequestMethodNotSupportedException ex) {
-        return build(HttpStatus.METHOD_NOT_ALLOWED, "VALIDACION", "Método HTTP no soportado");
+        return build(HttpStatus.METHOD_NOT_ALLOWED, "METODO_NO_PERMITIDO", "Método HTTP no soportado");
+    }
+
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public ResponseEntity<ErrorResponse> handleMediaType(HttpMediaTypeNotSupportedException ex) {
+        return build(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "MEDIA_TYPE_NO_SOPORTADO", "Tipo de contenido no soportado; use application/json");
     }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponse> handleGeneric(Exception ex) {
-        log.error("Error no controlado: {}", ex.getClass().getSimpleName());
+        log.error("Error no controlado ({}): {}", ex.getClass().getSimpleName(), sanitizar(ex.getMessage()));
         return build(HttpStatus.INTERNAL_SERVER_ERROR, "ERROR_INTERNO", "Ocurrió un error interno al procesar la solicitud");
     }
 

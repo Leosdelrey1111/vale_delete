@@ -31,7 +31,7 @@ public class CuentaEntity implements Serializable {
     @Column(name = "numero_cuenta", nullable = false, unique = true, length = 10)
     private String numeroCuenta;
 
-    @Column(name = "clabe", nullable = false, unique = true, length = 18)
+    @Transient
     private String clabe;
 
     @Column(name = "saldo", nullable = false, precision = 14, scale = 2)
@@ -42,11 +42,11 @@ public class CuentaEntity implements Serializable {
     @Builder.Default
     private String estatus = "ACTIVA";
 
-    @Column(name = "fecha_creacion", nullable = false, updatable = false)
+    @Transient
     @Builder.Default
     private LocalDateTime fechaCreacion = LocalDateTime.now();
 
-    @Column(name = "fecha_actualizacion", nullable = false)
+    @Transient
     @Builder.Default
     private LocalDateTime fechaActualizacion = LocalDateTime.now();
 

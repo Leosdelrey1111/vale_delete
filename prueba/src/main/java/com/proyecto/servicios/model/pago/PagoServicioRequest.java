@@ -15,13 +15,14 @@ public class PagoServicioRequest {
 
     @JsonProperty("numCuenta")
     @JsonAlias({"numeroCuenta", "numCuenta", "cuenta"})
-    @Builder.Default
-    private String numCuenta = "0075875798";
+    @Pattern(regexp = "^$|^\\d{10}$", message = "El número de cuenta debe tener exactamente 10 dígitos numéricos")
+    private String numCuenta;
 
     private Integer clienteId;
 
     @JsonProperty("idServicio")
     @JsonAlias({"idServicio", "servicioId"})
+    @Positive(message = "El idServicio debe ser positivo")
     private Integer idServicio;
 
     @NotNull(message = "El idProducto es obligatorio")
@@ -30,6 +31,7 @@ public class PagoServicioRequest {
 
     @NotNull(message = "El precio es obligatorio")
     @DecimalMin(value = "0.01", message = "El precio o monto a pagar debe ser mayor a cero")
+    @DecimalMax(value = "100000.00", message = "El precio o monto máximo por transacción es $100,000.00")
     @Digits(integer = 10, fraction = 2, message = "El precio debe tener máximo 10 dígitos enteros y 2 decimales")
     private BigDecimal precio;
 
@@ -41,6 +43,7 @@ public class PagoServicioRequest {
     @Pattern(regexp = "^[0-9A-Za-z\\-]{6,30}$", message = "El teléfono o referencia debe tener entre 6 y 30 caracteres alfanuméricos")
     private String telefonoReferencia;
 
+    @Size(max = 10, message = "La bandera no puede exceder 10 caracteres")
     @Builder.Default
     private String bandera = "0";
 
@@ -49,6 +52,7 @@ public class PagoServicioRequest {
 
     @ToString.Exclude
     @NotBlank(message = "El PIN o pass seguro es obligatorio")
+    @Size(min = 4, max = 72, message = "El PIN o pass seguro debe tener entre 4 y 72 caracteres")
     private String pin;
 
     public void setNumeroCuenta(String numeroCuenta) {
@@ -64,9 +68,6 @@ public class PagoServicioRequest {
     }
 
     public String getNumCuenta() {
-        if (this.numCuenta == null || this.numCuenta.isBlank()) {
-            return "0075875798";
-        }
-        return this.numCuenta.trim();
+        return (this.numCuenta != null && !this.numCuenta.isBlank()) ? this.numCuenta.trim() : null;
     }
 }

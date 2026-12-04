@@ -141,7 +141,7 @@ public class CuentaServiceImpl implements CuentaService {
     @Transactional
     public CuentaResponse actualizarParcial(String numeroCuenta, CuentaActualizaRequest request) {
         log.info("Actualizando parcialmente cuenta bancaria: {}", numeroCuenta);
-        CuentaEntity cuenta = cuentaRepository.findByNumeroCuenta(numeroCuenta.trim())
+        CuentaEntity cuenta = cuentaRepository.findByNumeroCuentaWithLock(numeroCuenta.trim())
                 .orElseThrow(() -> new CuentaNotFoundException(CUENTA_NO_ENCONTRADA + numeroCuenta));
 
         if (StringUtils.isNotBlank(request.getEstatus())) {

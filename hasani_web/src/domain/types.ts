@@ -46,6 +46,7 @@ export interface Session {
 
 export interface Product {
   idProducto: number;
+  idServicio?: number;
   codigo: string;
   descripcion: string;
   categoria: string;
@@ -70,6 +71,28 @@ export interface PaymentRequest {
   pin: string;
 }
 
+export interface Ticket {
+  titulo: string;
+  idTransaccion?: number;
+  folio?: string;
+  upc?: string;
+  numeroAutorizacion?: string;
+  idTransaccionProveedor?: string;
+  codigoRespuesta?: number;
+  idServicio?: number;
+  servicio?: string;
+  producto?: string;
+  referencia?: string;
+  monto?: number;
+  numeroCuenta?: string;
+  saldoAnterior?: number;
+  saldoRestante?: number;
+  fechaOperacion?: string;
+  estatus: string;
+  leyenda: string;
+  emisor?: string;
+}
+
 export interface Payment {
   idTransaccion?: number;
   exitoso?: boolean;
@@ -84,6 +107,7 @@ export interface Payment {
   telefonoReferencia?: string;
   fechaHora?: string;
   productoDescripcion?: string;
+  ticket?: Ticket;
 }
 
 export interface Page<T> {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Dialog } from '../../components/Dialog';
+import { TicketCard } from '../../components/TicketCard';
 import { EmptyState, ErrorState, Loading } from '../../components/States';
 import { formatDate, formatMoney } from '../../components/format';
 import { userMessage } from '../../core/errors';
@@ -30,8 +31,8 @@ export function HistoryPage({ fetchPage = paymentService.history }: Props) {
       setError(null);
       try {
         const res = await fetchPage(p, SIZE);
-        const ok = (res.content ?? []).filter((x) => x.estatusTransaccion === 'EXITOSA');
-        setItems((prev) => (p === 0 ? ok : [...prev, ...ok]));
+        const lista = res.content ?? [];
+        setItems((prev) => (p === 0 ? lista : [...prev, ...lista]));
         setPage(res.page ?? p);
         setTotalPages(res.totalPages ?? 1);
       } catch (e) {
@@ -57,9 +58,9 @@ export function HistoryPage({ fetchPage = paymentService.history }: Props) {
     const esAbono =
       (p.mensaje?.toUpperCase().includes('DEPÓSITO') || p.folioTransaccion?.startsWith('SPEI')) ?? false;
     const texto = `━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-💳 HASANI PAY - COMPROBANTE OFICIAL
+HASANI PAY - COMPROBANTE OFICIAL
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━
-${esAbono ? '⚡ DEPÓSITO SPEI RECIBIDO' : '✅ PAGO DE SERVICIO EXITOSO'}
+${esAbono ? 'DEPÓSITO SPEI RECIBIDO' : 'PAGO DE SERVICIO EXITOSO'}
 
 Titular: Valeria Guadalupe Calvillo Mendoza
 Folio de Autorización: ${p.folioTransaccion ?? 'N/A'}
@@ -73,7 +74,7 @@ Operación validada y respaldada por la red Hasani Pay.
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━`;
 
     navigator.clipboard.writeText(texto);
-    showToast('📲 ¡Comprobante copiado al portapapeles listo para compartir!');
+    showToast('Comprobante copiado al portapapeles listo para compartir.');
   }
 
   const hasMore = page + 1 < totalPages;
@@ -109,6 +110,7 @@ Operación validada y respaldada por la red Hasani Pay.
               <tr>
                 <th scope="col">Fecha</th>
                 <th scope="col">Concepto / Producto</th>
+                <th scope="col">Estatus</th>
                 <th scope="col" className="num">
                   Monto
                 </th>
@@ -122,12 +124,27 @@ Operación validada y respaldada por la red Hasani Pay.
               {items.map((p, i) => {
                 const esAbono =
                   (p.mensaje?.toUpperCase().includes('DEPÓSITO') || p.folioTransaccion?.startsWith('SPEI')) ?? false;
+                const est = (p.estatusTransaccion ?? '').toUpperCase();
+                const esRechazada =
+                  est === 'RECHAZADA' || est === 'REVERSADA' || p.codigo === -1 || p.exitoso === false;
+                const esPendiente = est === 'PENDIENTE' || est === 'EN_CONCILIACION';
                 return (
                   <tr key={p.idTransaccion ?? `${p.folioTransaccion}-${i}`}>
                     <td>{formatDate(p.fechaHora)}</td>
                     <td>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                        <span style={{ fontSize: '18px' }}>{esAbono ? '📥' : '🛍️'}</span>
+                        <span
+                          style={{
+                            fontSize: '10px',
+                            fontWeight: 700,
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            background: esAbono ? '#dcfce7' : esRechazada ? '#fee2e2' : '#e0e7ff',
+                            color: esAbono ? '#15803d' : esRechazada ? '#991b1b' : '#3730a3',
+                          }}
+                        >
+                          {esAbono ? 'SPEI' : 'PAGO'}
+                        </span>
                         <div>
                           <strong>{p.productoDescripcion ?? (esAbono ? 'Depósito diario SPEI' : 'Servicio')}</strong>
                           {p.telefonoReferencia && (
@@ -136,9 +153,20 @@ Operación validada y respaldada por la red Hasani Pay.
                         </div>
                       </div>
                     </td>
+                    <td>
+                      <span className={`status-pill ${esRechazada ? 'bad' : esPendiente ? 'wait' : 'ok'}`}>
+                        {esRechazada ? 'Rechazada' : esPendiente ? 'En proceso' : 'Aprobada'}
+                      </span>
+                    </td>
                     <td className="num">
-                      <strong style={{ color: esAbono ? '#16a34a' : '#1e293b', fontSize: '15px' }}>
-                        {esAbono ? '+' : '-'}
+                      <strong
+                        style={{
+                          color: esRechazada ? '#94a3b8' : esAbono ? '#16a34a' : '#1e293b',
+                          fontSize: '15px',
+                          textDecoration: esRechazada ? 'line-through' : 'none',
+                        }}
+                      >
+                        {esAbono ? '+' : esRechazada ? '' : '-'}
                         {formatMoney(p.precioPagado)}
                       </strong>
                     </td>
@@ -163,7 +191,7 @@ Operación validada y respaldada por la red Hasani Pay.
 
       {loading && <Loading label="Cargando historial…" />}
       {error && <ErrorState message={error} onRetry={() => void loadPage(Math.max(page + 1, 0))} />}
-      {!loading && !error && items.length === 0 && <EmptyState>Aún no tienes pagos exitosos.</EmptyState>}
+      {!loading && !error && items.length === 0 && <EmptyState>Aún no tienes pagos ni transacciones registradas.</EmptyState>}
 
       {hasMore && !loading && !error && (
         <button type="button" className="btn" onClick={() => void loadPage(page + 1)}>
@@ -172,89 +200,25 @@ Operación validada y respaldada por la red Hasani Pay.
       )}
 
       {selected && (
-        <Dialog title="Comprobante Oficial de Operación" onClose={() => setSelected(null)}>
-          <div style={{ padding: '8px 0' }}>
-            <div
-              style={{
-                textAlign: 'center',
-                padding: '16px',
-                background: '#f8fafc',
-                borderRadius: '12px',
-                border: '1px solid #e2e8f0',
-                marginBottom: '16px',
-              }}
-            >
-              <div style={{ fontSize: '32px', marginBottom: '8px' }}>
-                {selected.folioTransaccion?.startsWith('SPEI') ? '📥' : '✅'}
-              </div>
-              <div style={{ fontSize: '13px', color: '#64748b', fontWeight: 600, textTransform: 'uppercase' }}>
-                {selected.folioTransaccion?.startsWith('SPEI') ? 'Depósito SPEI Hasani' : 'Comprobante de Pago'}
-              </div>
-              <div
-                style={{
-                  fontSize: '28px',
-                  fontWeight: 900,
-                  color: selected.folioTransaccion?.startsWith('SPEI') ? '#16a34a' : '#0f172a',
-                  marginTop: '4px',
-                }}
+        <Dialog
+          title="Comprobante Oficial de Operación"
+          onClose={() => setSelected(null)}
+          actions={
+            <>
+              <button
+                type="button"
+                className="btn btn-primary"
+                onClick={() => compartirComprobante(selected)}
               >
-                {formatMoney(selected.precioPagado)} MXN
-              </div>
-            </div>
-
-            <dl className="details" style={{ marginBottom: '20px' }}>
-              <dt>Titular</dt>
-              <dd>
-                <strong>Valeria Guadalupe Calvillo Mendoza</strong>
-              </dd>
-              <dt>Fecha</dt>
-              <dd>{formatDate(selected.fechaHora)}</dd>
-              <dt>Concepto / Producto</dt>
-              <dd>{selected.productoDescripcion ?? 'Pago de Servicio'}</dd>
-              <dt>Folio de Autorización</dt>
-              <dd>
-                <code style={{ background: '#f1f5f9', padding: '2px 6px', borderRadius: '4px', fontWeight: 'bold' }}>
-                  {selected.folioTransaccion ?? '—'}
-                </code>
-              </dd>
-              <dt>Referencia del servicio</dt>
-              <dd>{selected.telefonoReferencia ?? '—'}</dd>
-              <dt>Estatus</dt>
-              <dd>
-                <span
-                  style={{
-                    color: '#16a34a',
-                    background: '#dcfce7',
-                    padding: '2px 8px',
-                    borderRadius: '6px',
-                    fontWeight: 700,
-                    fontSize: '12px',
-                  }}
-                >
-                  {selected.estatusTransaccion}
-                </span>
-              </dd>
-              <dt>Comisión</dt>
-              <dd>$0.00 MXN</dd>
-            </dl>
-
-            <button
-              type="button"
-              className="btn btn-primary"
-              onClick={() => compartirComprobante(selected)}
-              style={{
-                width: '100%',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '8px',
-                fontWeight: 700,
-                fontSize: '14px',
-              }}
-            >
-              📲 Compartir Comprobante
-            </button>
-          </div>
+                Compartir Comprobante
+              </button>
+              <button type="button" className="btn" onClick={() => setSelected(null)}>
+                Cerrar
+              </button>
+            </>
+          }
+        >
+          <TicketCard payment={selected} />
         </Dialog>
       )}
     </section>

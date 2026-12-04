@@ -12,9 +12,10 @@ import {
 
 describe('validators', () => {
   it('login', () => {
-    expect(loginSchema.safeParse({ correo: 'a@b.com', password: 'x' }).success).toBe(true);
-    expect(firstError(loginSchema.safeParse({ correo: 'nope', password: 'x' }))).toBe('Correo inválido');
+    expect(loginSchema.safeParse({ correo: 'a@b.com', password: 'Password1!' }).success).toBe(true);
+    expect(firstError(loginSchema.safeParse({ correo: 'nope', password: 'Password1!' }))).toBe('Correo con formato inválido');
     expect(loginSchema.safeParse({ correo: 'a@b.com', password: '' }).success).toBe(false);
+    expect(loginSchema.safeParse({ correo: 'a@b.com', password: 'short' }).success).toBe(false);
   });
 
   it('otp TOTP y respaldo', () => {

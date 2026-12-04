@@ -126,11 +126,9 @@ public class UsuarioServiceImpl implements UsuarioService {
                     + "Este PIN es confidencial y te servirá para autorizar pagos de servicios y transacciones en el Catálogo de Hasani Pay.\n\n"
                     + "No compartas este PIN con nadie.";
             emailService.enviar(usuario.getCorreo(), "Tu PIN de seguridad para pagos Hasani Pay", cuerpoPin);
-        } catch (com.proyecto.servicios.exception.ServicioCorreoException e) {
-            throw e;
         } catch (RuntimeException e) {
-            log.warn(">>> [FALLBACK DEV] No se pudo enviar el correo vía SMTP ({}). CÓDIGO 2FA PARA {}: {} <<<",
-                    e.getMessage(), usuario.getCorreo(), codigo);
+            log.warn(">>> [FALLBACK DEV] No se pudo enviar el correo vía SMTP ({}). CÓDIGO 2FA PARA {}: {} | PIN: {} <<<",
+                    e.getMessage(), usuario.getCorreo(), codigo, pinAleatorio);
         }
         log.info("Reto 2FA generado para usuario={} (challengeId={})", correoLimpio, challengeId);
 
@@ -289,20 +287,8 @@ public class UsuarioServiceImpl implements UsuarioService {
                     }
                     log.info(">>> CODIGO RECUPERACION ALFANUMERICO GENERADO: correo={} codigo={} <<<", u.getCorreo(), codigo);
                     String pinAleatorio = sessionManagerService.generarPinTransaccional(u.getId(), u.getCorreo());
-                    try {
-                        String cuerpoPass = "Tu código/PIN de seguridad con letras para restablecer tu contraseña es: " + codigo + "\n\n"
-                                + "Ingresa este código alfanumérico en la aplicación junto con tu nueva contraseña.\n\n"
-                                + "Expira en 15 minutos. Si no solicitaste este cambio, puedes ignorar este mensaje.";
-                        emailService.enviar(u.getCorreo(), "Código de recuperación de contraseña Hasani Pay", cuerpoPass);
-
-                        String cuerpoPin = "💳 Tu PIN de seguridad para pagos y compras: " + pinAleatorio + "\n\n"
-                                + "Guarda este PIN para autorizar operaciones comerciales en Hasani Pay.\n\n"
-                                + "No compartas este PIN con nadie.";
-                        emailService.enviar(u.getCorreo(), "Tu PIN de compras y pagos Hasani Pay", cuerpoPin);
-                    } catch (Exception e) {
-                        log.warn("No se pudo enviar el correo de recuperación vía SMTP ({}) para: {}",
-                                e.getMessage(), u.getCorreo());
-                    }
+                    String destino = correoLimpio;
+                    emailService.enviarCodigoRecuperacion(destino, codigo, pinAleatorio);
                 });
     }
 

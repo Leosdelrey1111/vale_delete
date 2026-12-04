@@ -40,4 +40,6 @@ public interface ClienteService {
     List<String> obtenerCatalogoOcupaciones();
 
     com.proyecto.servicios.model.cliente.CodigoPostalInfoDTO consultarCodigoPostal(String codigoPostal);
+
+    java.util.Map<String, Boolean> verificarDisponibilidad(String correo, String curp, String rfc);
 }

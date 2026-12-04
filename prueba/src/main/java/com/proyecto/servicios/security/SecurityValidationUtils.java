@@ -169,4 +169,38 @@ public final class SecurityValidationUtils {
         String limpio = referencia.trim();
         return limpio.matches("^[0-9A-Za-z\\-_./]{6,35}$");
     }
+
+    private static final java.util.Set<String> SEXOS_VALIDOS = java.util.Set.of("FEMENINO", "MASCULINO");
+    private static final java.util.Set<String> ESTADOS_CIVILES_VALIDOS = java.util.Set.of(
+            "SOLTERO", "SOLTERA", "CASADO", "CASADA", "DIVORCIADO", "DIVORCIADA", "VIUDO", "VIUDA", "UNION_LIBRE", "UNION LIBRE"
+    );
+    private static final java.util.Set<String> ESTADOS_MEXICO_VALIDOS = java.util.Set.of(
+            "AGUASCALIENTES", "BAJA CALIFORNIA", "BAJA CALIFORNIA SUR", "CAMPECHE", "CHIAPAS", "CHIHUAHUA",
+            "CIUDAD DE MEXICO", "CDMX", "DISTRITO FEDERAL", "COAHUILA", "COAHUILA DE ZARAGOZA", "COLIMA",
+            "DURANGO", "ESTADO DE MEXICO", "MEXICO", "GUANAJUATO", "GUERRERO", "HIDALGO", "JALISCO",
+            "MICHOACAN", "MICHOACAN DE OCAMPO", "MORELOS", "NAYARIT", "NUEVO LEON", "OAXACA", "PUEBLA",
+            "QUERETARO", "QUINTANA ROO", "SAN LUIS POTOSI", "SINALOA", "SONORA", "TABASCO", "TAMAULIPAS",
+            "TLAXCALA", "VERACRUZ", "VERACRUZ DE IGNACIO DE LA LLAVE", "YUCATAN", "ZACATECAS"
+    );
+
+    public static boolean esSexoValido(String sexo) {
+        if (StringUtils.isBlank(sexo)) return false;
+        return SEXOS_VALIDOS.contains(normalizarCatalogo(sexo));
+    }
+
+    public static boolean esEstadoCivilValido(String estadoCivil) {
+        if (StringUtils.isBlank(estadoCivil)) return false;
+        return ESTADOS_CIVILES_VALIDOS.contains(normalizarCatalogo(estadoCivil));
+    }
+
+    public static boolean esEstadoMexicoValido(String estado) {
+        if (StringUtils.isBlank(estado)) return false;
+        return ESTADOS_MEXICO_VALIDOS.contains(normalizarCatalogo(estado));
+    }
+
+    private static String normalizarCatalogo(String valor) {
+        String sinAcentos = java.text.Normalizer.normalize(valor.trim(), java.text.Normalizer.Form.NFD)
+                .replaceAll("\\p{InCombiningDiacriticalMarks}+", "");
+        return sinAcentos.replace('_', ' ').replaceAll("\\s+", " ").toUpperCase();
+    }
 }

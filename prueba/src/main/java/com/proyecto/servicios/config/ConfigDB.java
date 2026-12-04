@@ -83,8 +83,8 @@ public class ConfigDB {
             }
             config.setMaximumPoolSize(10);
             config.setMaxLifetime(1800000);
-            config.setConnectionTimeout(3000);
-            config.setValidationTimeout(3000);
+            config.setConnectionTimeout(10000);
+            config.setValidationTimeout(5000);
             config.setMinimumIdle(2);
             config.setConnectionTestQuery("SELECT 1");
             config.setPoolName("sfDatasource");

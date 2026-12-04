@@ -3,6 +3,7 @@ package com.proyecto.servicios.model.usuario;
 import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
 import java.io.Serializable;
@@ -12,10 +13,12 @@ import java.io.Serializable;
 public record LoginRequest(
         @NotBlank(message = "El correo electrónico es obligatorio")
         @Email(message = "El correo debe tener un formato válido")
+        @Size(max = 120, message = "El correo no puede exceder 120 caracteres")
         @Schema(description = "Correo electrónico registrado", example = "mariana.hernandez@example.com")
         String correo,
 
         @NotBlank(message = "La contraseña es obligatoria")
+        @Size(max = 128, message = "La contraseña no puede exceder 128 caracteres")
         @Schema(description = "Contraseña de acceso", example = "Segura123!")
         String password,
 
@@ -39,7 +42,7 @@ public record LoginRequest(
     }
 
     public LoginRequest {
-        if (correo == null || correo.trim().isEmpty() || !correo.trim().matches("^[A-Za-z0-9+_.-]+@(.+)$")) {
+        if (correo == null || correo.trim().isEmpty() || !correo.trim().matches("^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}$")) {
             throw new IllegalArgumentException("El correo no puede estar vacío ni contener solo espacios y debe tener un formato válido");
         }
         if (password == null || password.trim().isEmpty()) {

@@ -83,7 +83,12 @@ export function createApiClient(deps: ApiClientDeps) {
     const body = (data && typeof data === 'object' ? data : {}) as ErrorBody;
     const codigo = typeof body.codigo === 'string' ? body.codigo : undefined;
     const kind = kindFromResponse(res.status, codigo);
-    const mensaje = typeof body.mensaje === 'string' && body.mensaje ? body.mensaje : defaultMessage(kind);
+    const mensaje =
+      kind === 'server'
+        ? defaultMessage(kind)
+        : typeof body.mensaje === 'string' && body.mensaje
+          ? body.mensaje
+          : defaultMessage(kind);
     const detalles =
       body.detalles && typeof body.detalles === 'object' ? (body.detalles as Record<string, unknown>) : undefined;
     const err = new AppError(kind, mensaje, { status: res.status, codigo, detalles });

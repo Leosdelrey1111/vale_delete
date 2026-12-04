@@ -44,7 +44,8 @@ public class DomicilioEntity implements Serializable {
     @Column(name = "estado", nullable = false, length = 50)
     private String estado;
 
-    @Column(name = "codigo_postal", nullable = false, length = 5)
+    @Convert(converter = StringIntegerConverter.class)
+    @Column(name = "codigo_postal", nullable = false)
     private String codigoPostal;
 
     @Column(name = "pais", nullable = false, length = 50)

@@ -101,259 +101,7 @@ class PlanItem {
 
 class CatalogoPlanes {
   static List<PlanItem> obtenerPlanesParaProducto(ProductModel p) {
-    final desc = p.descripcion.toLowerCase();
-    final cat = p.categoria.toUpperCase();
-
-    if (desc.contains('att') || desc.contains('at&t')) {
-      return const [
-        PlanItem(id: 'att_100', titulo: 'AT&T Más ', precio: 100.0, vigencia: '14 Días', detalles: '1.5 GB + Redes Sociales Ilimitadas + Min/SMS', icono: '📶'),
-        PlanItem(id: 'att_150', titulo: 'AT&T Más ', precio: 150.0, vigencia: '21 Días', detalles: '2.3 GB + Redes Ilimitadas + Min/SMS', icono: '📶'),
-        PlanItem(id: 'att_200', titulo: 'AT&T Más ', precio: 200.0, vigencia: '30 Días', detalles: '3.3 GB + Redes Ilimitadas + Llamadas USA/Canadá', icono: '📶'),
-        PlanItem(id: 'att_30', titulo: 'Recarga AT&T ', precio: 30.0, vigencia: '3 Días', detalles: 'Saldo para llamadas y mensajes', icono: '🔋'),
-        PlanItem(id: 'att_50', titulo: 'Recarga AT&T ', precio: 50.0, vigencia: '7 Días', detalles: 'Saldo y datos libres', icono: '🔋'),
-        PlanItem(id: 'att_300', titulo: 'AT&T Más ', precio: 300.0, vigencia: '35 Días', detalles: '5 GB de alta velocidad + Redes Ilimitadas', icono: '📶'),
-        PlanItem(id: 'att_500', titulo: 'AT&T Ármalo ', precio: 500.0, vigencia: '40 Días', detalles: '10 GB de datos + Roaming incluido', icono: '🔋'),
-      ];
-    }
-
-    if (desc.contains('movistar')) {
-      return const [
-        PlanItem(id: 'mov_100', titulo: 'Movistar Ilimitado ', precio: 100.0, vigencia: '15 Días', detalles: '4 GB + Redes Sociales Ilimitadas + Llamadas libres', icono: '📲'),
-        PlanItem(id: 'mov_150', titulo: 'Movistar Ilimitado ', precio: 150.0, vigencia: '21 Días', detalles: '6 GB + Redes Sociales Ilimitadas', icono: '📲'),
-        PlanItem(id: 'mov_200', titulo: 'Movistar Ilimitado ', precio: 200.0, vigencia: '30 Días', detalles: '8 GB + Redes Sociales + Roaming Norteamérica', icono: '📲'),
-        PlanItem(id: 'mov_30', titulo: 'Recarga Movistar ', precio: 30.0, vigencia: '3 Días', detalles: 'Saldo para llamadas y navegación', icono: '🔋'),
-        PlanItem(id: 'mov_50', titulo: 'Recarga Movistar ', precio: 50.0, vigencia: '7 Días', detalles: 'Saldo con redes incluidas', icono: '🔋'),
-        PlanItem(id: 'mov_300', titulo: 'Movistar Ilimitado ', precio: 300.0, vigencia: '35 Días', detalles: '12 GB velocidad 5G + Redes libres', icono: '📲'),
-      ];
-    }
-
-    if (desc.contains('bait')) {
-      return const [
-        PlanItem(id: 'bait_50', titulo: 'Bait 7 Días ', precio: 50.0, vigencia: '7 Días', detalles: 'Internet Ilimitado + Min/SMS México y USA', icono: '⚡'),
-        PlanItem(id: 'bait_100', titulo: 'Bait 15 Días ', precio: 100.0, vigencia: '15 Días', detalles: '10,000 MB + Redes sociales + Compartir internet', icono: '⚡'),
-        PlanItem(id: 'bait_200', titulo: 'Bait Ilimitado 30 Días ', precio: 200.0, vigencia: '30 Días', detalles: 'Internet Ilimitado Red Altán 5G + Min/SMS', icono: '⚡'),
-        PlanItem(id: 'bait_20', titulo: 'Recarga Bait ', precio: 20.0, vigencia: '1 Día', detalles: 'Internet de emergencia 1,000 MB', icono: '🔋'),
-        PlanItem(id: 'bait_300', titulo: 'Bait Ilimitado Plus ', precio: 300.0, vigencia: '30 Días', detalles: 'Internet Ilimitado con máxima velocidad sin tope', icono: '⚡'),
-      ];
-    }
-
-    if (desc.contains('unefon')) {
-      return const [
-        PlanItem(id: 'une_100', titulo: 'Unefon Ilimitado 10 Días ', precio: 100.0, vigencia: '10 Días', detalles: 'Megas ilimitados por \ al día + Min/SMS', icono: '🔆'),
-        PlanItem(id: 'une_150', titulo: 'Unefon Ilimitado 15 Días ', precio: 150.0, vigencia: '15 Días', detalles: '15 días de navegación y llamadas ilimitadas', icono: '🔆'),
-        PlanItem(id: 'une_200', titulo: 'Unefon Ilimitado 20 Días ', precio: 200.0, vigencia: '20 Días', detalles: '20 días completos de internet y redes', icono: '🔆'),
-        PlanItem(id: 'une_300', titulo: 'Unefon Ilimitado 30 Días ', precio: 300.0, vigencia: '30 Días', detalles: 'Mes completo de navegación ilimitada', icono: '🔆'),
-        PlanItem(id: 'une_50', titulo: 'Recarga Unefon ', precio: 50.0, vigencia: '5 Días', detalles: '5 días de recarga prepago', icono: '🔋'),
-      ];
-    }
-
-    if (desc.contains('virgin')) {
-      return const [
-        PlanItem(id: 'vir_100', titulo: 'Virgin Chico ', precio: 100.0, vigencia: '15 Días', detalles: '3 GB + Redes Ilimitadas + Llamadas', icono: '🎸'),
-        PlanItem(id: 'vir_150', titulo: 'Virgin Mediano ', precio: 150.0, vigencia: '30 Días', detalles: '5 GB + Redes Ilimitadas', icono: '🎸'),
-        PlanItem(id: 'vir_200', titulo: 'Virgin Grande ', precio: 200.0, vigencia: '30 Días', detalles: '8 GB + Música Ilimitada (Spotify, etc.)', icono: '🎸'),
-        PlanItem(id: 'vir_50', titulo: 'Recarga Virgin ', precio: 50.0, vigencia: '7 Días', detalles: 'Saldo libre para datos o llamadas', icono: '🔋'),
-      ];
-    }
-
-    if (desc.contains('telcel') || cat == 'TELEFONIA' || cat == 'TELEFONÍA') {
-      return const [
-        PlanItem(id: 'int_4h', titulo: 'Internet por Tiempo 4 Horas', precio: 25.0, vigencia: '4 Horas', detalles: 'Navegación ilimitada por 4 horas continuas', icono: '⏱️'),
-        PlanItem(id: 'int_2h', titulo: 'Internet por Tiempo 2 Horas', precio: 15.0, vigencia: '2 Horas', detalles: 'Navegación ilimitada por 2 horas', icono: '⏱️'),
-        PlanItem(id: 'sl_50', titulo: 'Paquete Sin Límite 50', precio: 50.0, vigencia: '7 Días', detalles: '500 MB + Redes sociales ilimitadas + Min/SMS', icono: '📱'),
-        PlanItem(id: 'sl_100', titulo: 'Paquete Sin Límite 100', precio: 100.0, vigencia: '15 Días', detalles: '1.5 GB + Redes ilimitadas + Llamadas ilimitadas', icono: '📱'),
-        PlanItem(id: 'sl_200', titulo: 'Paquete Sin Límite 200', precio: 200.0, vigencia: '30 Días', detalles: '3 GB + Redes ilimitadas + Min/SMS ilimitados', icono: '📱'),
-        PlanItem(id: 'rec_30', titulo: 'Recarga Saldo ', precio: 30.0, vigencia: '3 Días', detalles: 'Saldo para llamadas, mensajes o datos', icono: '🔋'),
-        PlanItem(id: 'rec_50', titulo: 'Recarga Saldo ', precio: 50.0, vigencia: '7 Días', detalles: 'Saldo amigo o recarga libre', icono: '🔋'),
-        PlanItem(id: 'rec_100', titulo: 'Recarga Saldo ', precio: 100.0, vigencia: '15 Días', detalles: 'Saldo para llamadas o paquetes', icono: '🔋'),
-        PlanItem(id: 'rec_200', titulo: 'Recarga Saldo ', precio: 200.0, vigencia: '30 Días', detalles: 'Saldo para uso en llamadas o internet', icono: '🔋'),
-        PlanItem(id: 'rec_500', titulo: 'Recarga Saldo ', precio: 500.0, vigencia: '33 Días', detalles: 'Saldo de máxima duración', icono: '🔋'),
-      ];
-    }
-
-    if (desc.contains('telmex')) {
-      return const [
-        PlanItem(
-          id: 'telmex_60',
-          titulo: 'Infinitum 60 Megas Residencial',
-          precio: 389.0,
-          vigencia: 'Mensual',
-          detalles: '60 Mbps simétricos + Telefonía fija ilimitada',
-          icono: '🌐',
-        ),
-        PlanItem(
-          id: 'telmex_100',
-          titulo: 'Infinitum 100 Megas Fibra',
-          precio: 499.0,
-          vigencia: 'Mensual',
-          detalles: '100 Mbps simétricos + Claro video incluido',
-          icono: '🌐',
-        ),
-        PlanItem(
-          id: 'telmex_300',
-          titulo: 'Infinitum 300 Megas Pro',
-          precio: 649.0,
-          vigencia: 'Mensual',
-          detalles: '300 Mbps velocidad máxima',
-          icono: '🌐',
-        ),
-      ];
-    }
-
-    if (desc.contains('cfe')) {
-      return const [
-        PlanItem(
-          id: 'cfe_basico',
-          titulo: 'Consumo Básico Residencial 1F',
-          precio: 280.0,
-          vigencia: 'Bimestral',
-          detalles: 'Hasta 150 kWh de consumo subsidiado',
-          icono: '⚡',
-        ),
-        PlanItem(
-          id: 'cfe_intermedio',
-          titulo: 'Consumo Intermedio Promedio',
-          precio: 490.0,
-          vigencia: 'Bimestral',
-          detalles: '150 - 280 kWh consumo doméstico',
-          icono: '⚡',
-        ),
-        PlanItem(
-          id: 'cfe_alto',
-          titulo: 'Consumo Alto / Climatizado',
-          precio: 850.0,
-          vigencia: 'Bimestral',
-          detalles: 'Consumo regular en temporada cálida',
-          icono: '⚡',
-        ),
-      ];
-    }
-
-    if (desc.contains('izzi')) {
-      return const [
-        PlanItem(
-          id: 'izzi_50',
-          titulo: 'Izzi Internet 50 Megas',
-          precio: 390.0,
-          vigencia: 'Mensual',
-          detalles: '50 Mbps + Telefonía ilimitada',
-          icono: '📺',
-        ),
-        PlanItem(
-          id: 'izzi_100',
-          titulo: 'Izzi Internet 100 Megas',
-          precio: 530.0,
-          vigencia: 'Mensual',
-          detalles: '100 Mbps fibra + App izzi go',
-          icono: '📺',
-        ),
-      ];
-    }
-
-    if (desc.contains('totalplay')) {
-      return const [
-        PlanItem(
-          id: 'tp_75',
-          titulo: 'Totalplay Match 75 Megas',
-          precio: 540.0,
-          vigencia: 'Mensual',
-          detalles: '75 Mbps simétricos de fibra óptica',
-          icono: '🚀',
-        ),
-        PlanItem(
-          id: 'tp_150',
-          titulo: 'Totalplay Match 150 Megas',
-          precio: 720.0,
-          vigencia: 'Mensual',
-          detalles: '150 Mbps de fibra con Club Totalplay',
-          icono: '🚀',
-        ),
-      ];
-    }
-
-    if (desc.contains('naturgy')) {
-      return const [
-        PlanItem(
-          id: 'nat_res',
-          titulo: 'Consumo Residencial Promedio',
-          precio: 320.0,
-          vigencia: 'Mensual',
-          detalles: 'Pago oportuno de suministro de gas natural',
-          icono: '🔥',
-        ),
-      ];
-    }
-
-    if (desc.contains('netflix')) {
-      return const [
-        PlanItem(
-          id: 'nflx_basico',
-          titulo: 'Plan Básico con Anuncios',
-          precio: 99.0,
-          vigencia: '1 Mes',
-          detalles: '1 Pantalla Full HD',
-          icono: '🍿',
-        ),
-        PlanItem(
-          id: 'nflx_estandar',
-          titulo: 'Plan Estándar Sin Anuncios',
-          precio: 219.0,
-          vigencia: '1 Mes',
-          detalles: '2 Pantallas Full HD simultáneas',
-          icono: '🍿',
-        ),
-        PlanItem(
-          id: 'nflx_premium',
-          titulo: 'Plan Premium 4K + Audio Espacial',
-          precio: 299.0,
-          vigencia: '1 Mes',
-          detalles: '4 Pantallas Ultra HD 4K simultáneas',
-          icono: '🍿',
-        ),
-      ];
-    }
-
-    if (desc.contains('spotify')) {
-      return const [
-        PlanItem(
-          id: 'spot_ind',
-          titulo: 'Spotify Premium Individual',
-          precio: 129.0,
-          vigencia: '1 Mes',
-          detalles: '1 Cuenta Premium sin anuncios y offline',
-          icono: '🎵',
-        ),
-        PlanItem(
-          id: 'spot_duo',
-          titulo: 'Spotify Premium Dúo',
-          precio: 169.0,
-          vigencia: '1 Mes',
-          detalles: '2 Cuentas Premium para parejas',
-          icono: '🎵',
-        ),
-        PlanItem(
-          id: 'spot_fam',
-          titulo: 'Spotify Premium Familiar',
-          precio: 199.0,
-          vigencia: '1 Mes',
-          detalles: 'Hasta 6 Cuentas Premium para la familia',
-          icono: '🎵',
-        ),
-      ];
-    }
-
-    if (p.montoMinimo != null && p.montoMinimo! > 0) {
-      return [
-        PlanItem(
-          id: 'prod_min',
-          titulo: '${p.descripcion} (Monto estándar)',
-          precio: p.montoMinimo!,
-          vigencia: 'Inmediata',
-          detalles: 'Acreditación al instante con comprobante',
-          icono: '💳',
-        )
-      ];
-    }
+    // El catÃ¡logo oficial de GestoPago ya define cada producto y su precio exacto o rango.
     return const [];
   }
 }
@@ -386,7 +134,7 @@ class ProductModel {
     if (t == null) return '';
     var s = t;
     try {
-      if (s.contains('Ã') || s.contains('Â') || s.contains('\u00C3') || s.contains('\u00C2')) {
+      if (s.contains('Ãƒ') || s.contains('Ã‚') || s.contains('\u00C3') || s.contains('\u00C2')) {
         final rec = utf8.decode(latin1.encode(s));
         if (!rec.contains('\uFFFD')) {
           s = rec;
@@ -394,26 +142,26 @@ class ProductModel {
       }
     } catch (_) {}
     return s
-        .replaceAll('MÃ©todo', 'Método')
-        .replaceAll('Ã©', 'é')
-        .replaceAll('Ã¡', 'á')
-        .replaceAll('Ã­', 'í')
-        .replaceAll('Ã³', 'ó')
-        .replaceAll('Ãº', 'ú')
-        .replaceAll('Ã±', 'ñ')
-        .replaceAll('Ã', 'Á')
-        .replaceAll('Ã', 'É')
-        .replaceAll('Ã', 'Í')
-        .replaceAll('Ã', 'Ó')
-        .replaceAll('Ã', 'Ú')
-        .replaceAll('Ã', 'Ñ')
-        .replaceAll('LÃ­mite', 'Límite')
-        .replaceAll('DÃ­as', 'Días')
-        .replaceAll('EstÃ¡ndar', 'Estándar')
-        .replaceAll('Fibra Optica', 'Fibra Óptica')
-        .replaceAll('Telefonia', 'Telefonía')
-        .replaceAll('Suscripcion', 'Suscripción')
-        .replaceAll('Ã', 'í');
+        .replaceAll('MÃƒÂ©todo', 'MÃ©todo')
+        .replaceAll('ÃƒÂ©', 'Ã©')
+        .replaceAll('ÃƒÂ¡', 'Ã¡')
+        .replaceAll('ÃƒÂ­', 'Ã­')
+        .replaceAll('ÃƒÂ³', 'Ã³')
+        .replaceAll('ÃƒÂº', 'Ãº')
+        .replaceAll('ÃƒÂ±', 'Ã±')
+        .replaceAll('ÃƒÂ', 'Ã')
+        .replaceAll('ÃƒÂ‰', 'Ã‰')
+        .replaceAll('ÃƒÂ', 'Ã')
+        .replaceAll('ÃƒÂ“', 'Ã“')
+        .replaceAll('ÃƒÂš', 'Ãš')
+        .replaceAll('ÃƒÂ‘', 'Ã‘')
+        .replaceAll('LÃƒÂ­mite', 'LÃ­mite')
+        .replaceAll('DÃƒÂ­as', 'DÃ­as')
+        .replaceAll('EstÃƒÂ¡ndar', 'EstÃ¡ndar')
+        .replaceAll('Fibra Optica', 'Fibra Ã“ptica')
+        .replaceAll('Telefonia', 'TelefonÃ­a')
+        .replaceAll('Suscripcion', 'SuscripciÃ³n')
+        .replaceAll('Ãƒ', 'Ã­');
   }
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
@@ -441,6 +189,7 @@ class PagoRequest {
   final String telefonoReferencia;
   final String bandera;
   final String pin;
+  final String? idempotencyKey;
 
   PagoRequest({
     required this.numeroCuenta,
@@ -452,22 +201,68 @@ class PagoRequest {
     required this.telefonoReferencia,
     this.bandera = '0',
     required this.pin,
+    this.idempotencyKey,
   });
 
   Map<String, dynamic> toJson() {
-    final cta = (numeroCuenta.trim().isNotEmpty) ? numeroCuenta.trim() : '0075875798';
+    final cta = numeroCuenta.trim();
     return {
       'numCuenta': cta,
       'numeroCuenta': cta,
-      'clienteId': clienteId > 0 ? clienteId : 1004,
+      'clienteId': clienteId,
       'idServicio': idServicio,
       'idProducto': idProducto,
       'precio': precio,
       'distribuidor': distribuidor,
-      'telefonoReferencia': telefonoReferencia,
+      'telefonoReferencia': telefonoReferencia.trim(),
       'bandera': bandera,
       'pin': pin,
+      if (idempotencyKey != null && idempotencyKey!.isNotEmpty) 'idempotencyKey': idempotencyKey,
     };
+  }
+}
+
+class TicketModel {
+  final String? titulo;
+  final String? folio;
+  final int? codigoRespuesta;
+  final String? producto;
+  final String? referencia;
+  final String? estatus;
+  final String? leyenda;
+  final String? emisor;
+  final String? upc;
+  final String? numeroAutorizacion;
+  final String? idTransaccionProveedor;
+
+  TicketModel({
+    this.titulo,
+    this.folio,
+    this.codigoRespuesta,
+    this.producto,
+    this.referencia,
+    this.estatus,
+    this.leyenda,
+    this.emisor,
+    this.upc,
+    this.numeroAutorizacion,
+    this.idTransaccionProveedor,
+  });
+
+  factory TicketModel.fromJson(Map<String, dynamic> json) {
+    return TicketModel(
+      titulo: json['titulo'] as String?,
+      folio: json['folio'] as String?,
+      codigoRespuesta: json['codigoRespuesta'] as int?,
+      producto: json['producto'] as String?,
+      referencia: json['referencia'] as String?,
+      estatus: json['estatus'] as String?,
+      leyenda: json['leyenda'] as String?,
+      emisor: json['emisor'] as String?,
+      upc: json['upc'] as String?,
+      numeroAutorizacion: json['numeroAutorizacion'] as String?,
+      idTransaccionProveedor: json['idTransaccionProveedor'] as String?,
+    );
   }
 }
 
@@ -484,6 +279,7 @@ class PagoResponse {
   final double? precio;
   final DateTime? fecha;
   final String? productoDescripcion;
+  final TicketModel? ticket;
 
   PagoResponse({
     this.id,
@@ -498,13 +294,14 @@ class PagoResponse {
     this.precio,
     this.fecha,
     this.productoDescripcion,
+    this.ticket,
   });
 
   bool get esAbono =>
-      (mensajeRespuesta != null && mensajeRespuesta!.toUpperCase().contains('DEPÓSITO')) ||
+      (mensajeRespuesta != null && mensajeRespuesta!.toUpperCase().contains('DEPÃ“SITO')) ||
       (mensajeRespuesta != null && mensajeRespuesta!.toUpperCase().contains('ABONO')) ||
       (telefonoReferencia != null && telefonoReferencia!.toUpperCase().contains('SPEI')) ||
-      (productoDescripcion != null && productoDescripcion!.toUpperCase().contains('DEPÓSITO'));
+      (productoDescripcion != null && productoDescripcion!.toUpperCase().contains('DEPÃ“SITO'));
 
   factory PagoResponse.fromJson(Map<String, dynamic> json) {
     DateTime? parsedDate;
@@ -532,7 +329,7 @@ class PagoResponse {
     return PagoResponse(
       id: json['idTransaccion'] as int? ?? json['id'] as int?,
       folioAutorizacion: json['folioTransaccion'] as String? ?? json['folioAutorizacion'] as String? ?? json['folio'] as String?,
-      estatusTransaccion: json['estatusTransaccion'] as String? ?? json['estatus'] as String? ?? 'EXITOSA',
+      estatusTransaccion: json['estatusTransaccion'] as String? ?? json['estatus'] as String? ?? 'DESCONOCIDO',
       codigoRespuesta: json['codigo'] as int? ?? json['codigoRespuesta'] as int? ?? 0,
       mensajeRespuesta: json['mensaje'] as String? ?? json['mensajeRespuesta'] as String?,
       saldoPosterior: saldoPostVal,
@@ -542,6 +339,9 @@ class PagoResponse {
       precio: precioVal,
       fecha: parsedDate ?? DateTime.now(),
       productoDescripcion: json['productoDescripcion'] as String?,
+      ticket: json['ticket'] is Map<String, dynamic>
+          ? TicketModel.fromJson(json['ticket'] as Map<String, dynamic>)
+          : null,
     );
   }
 }

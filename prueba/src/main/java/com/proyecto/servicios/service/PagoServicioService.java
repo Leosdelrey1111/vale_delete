@@ -3,6 +3,7 @@ package com.proyecto.servicios.service;
 import com.proyecto.servicios.model.pago.ConciliacionRequest;
 import com.proyecto.servicios.model.pago.PagoServicioRequest;
 import com.proyecto.servicios.model.pago.PagoServicioResponse;
+import com.proyecto.servicios.model.pago.TicketResponse;
 
 public interface PagoServicioService {
 
@@ -39,4 +40,10 @@ public interface PagoServicioService {
      * acreditando el saldo y registrando el movimiento oficial en el historial.
      */
     PagoServicioResponse realizarDeposito(String numeroCuenta, java.math.BigDecimal monto, String concepto);
+
+    /**
+     * Genera el ticket oficial (aprobado, rechazado con código de GestoPago como -1, o en conciliación)
+     * para una transacción existente.
+     */
+    TicketResponse generarTicket(Integer idTransaccion);
 }

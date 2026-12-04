@@ -57,14 +57,30 @@ public class ClienteEntity implements Serializable {
     @Column(name = "estado_civil", nullable = false, length = 30)
     private String estadoCivil;
 
-    @Column(name = "correo", nullable = false, unique = true, length = 100)
+    @Column(name = "correo_electronico", nullable = false, unique = true, length = 100)
     private String correo;
 
-    @Column(name = "telefono_movil", nullable = false, length = 10)
+    @Convert(converter = StringLongConverter.class)
+    @Column(name = "telefono_movil", nullable = false)
     private String telefonoMovil;
 
-    @Column(name = "telefono_alternativo", length = 10)
+    @Convert(converter = StringLongConverter.class)
+    @Column(name = "telefono_alternativo")
     private String telefonoAlternativo;
+
+    @Column(name = "lada_movil", nullable = false)
+    @Builder.Default
+    private Integer ladaMovil = 52;
+
+    @Column(name = "lada_alternativo")
+    private Integer ladaAlternativo;
+
+    @Column(name = "bloqueado", nullable = false)
+    @Builder.Default
+    private Boolean bloqueado = false;
+
+    @Column(name = "tipo_baja", length = 50)
+    private String tipoBaja;
 
     @Column(name = "ocupacion", nullable = false, length = 100)
     private String ocupacion;
@@ -83,7 +99,7 @@ public class ClienteEntity implements Serializable {
     @Builder.Default
     private LocalDateTime fechaCreacion = LocalDateTime.now();
 
-    @Column(name = "fecha_actualizacion", nullable = false)
+    @Transient
     @Builder.Default
     private LocalDateTime fechaActualizacion = LocalDateTime.now();
 

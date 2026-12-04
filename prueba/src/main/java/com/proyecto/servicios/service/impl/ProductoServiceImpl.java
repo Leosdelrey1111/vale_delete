@@ -1,6 +1,7 @@
 package com.proyecto.servicios.service.impl;
 
 import com.proyecto.servicios.client.GestoPagoProductClient;
+import com.proyecto.servicios.entity.gestopago.CatalogoProducto;
 import com.proyecto.servicios.entity.gestopago.GestoPagoProductoEntity;
 import com.proyecto.servicios.entity.gestopago.GestoPagoToken;
 import com.proyecto.servicios.exception.GestoPagoAuthException;
@@ -9,6 +10,7 @@ import com.proyecto.servicios.exception.GestoPagoTimeoutException;
 import com.proyecto.servicios.model.gestopago.GestoPagoProductListResponse;
 import com.proyecto.servicios.model.gestopago.GestoPagoProductResponse;
 import com.proyecto.servicios.repositorys.gestopago.GestoPagoProductoRepository;
+import com.proyecto.servicios.repositorys.mongo.CatalogoProductoRepository;
 import com.proyecto.servicios.service.GestoPagoTokenService;
 import com.proyecto.servicios.service.ProductoService;
 import feign.FeignException;
@@ -22,7 +24,12 @@ import org.springframework.cache.annotation.Cacheable;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 
@@ -36,6 +43,9 @@ public class ProductoServiceImpl implements ProductoService {
     private final GestoPagoProductClient gestoPagoProductClient;
     private final GestoPagoTokenService gestoPagoTokenService;
     private final GestoPagoProductoRepository gestoPagoProductoRepository;
+
+    @Autowired(required = false)
+    private CatalogoProductoRepository catalogoProductoRepository;
 
     @Value("${gestopago.product.token:}")
     private String configuredToken;
@@ -59,6 +69,13 @@ public class ProductoServiceImpl implements ProductoService {
     @Override
     @Cacheable(value = "productosCache", key = "'catalogo'", unless = "#result == null || #result.productos == null || #result.productos.isEmpty()")
     public GestoPagoProductListResponse obtenerListaProductos() {
+        GestoPagoProductListResponse mongoCatalog = cargarCatalogoDesdeMongo();
+        if (mongoCatalog != null && mongoCatalog.getProductos() != null && !mongoCatalog.getProductos().isEmpty()) {
+            log.info("Catálogo obtenido exitosamente desde MongoDB (catalogo_productos): {} productos",
+                    mongoCatalog.getProductos().size());
+            return mongoCatalog;
+        }
+
         log.info("Iniciando invocación a servicio externo GestoPago: GET /sistema/service/getProductList.do");
         long startTime = System.currentTimeMillis();
 
@@ -77,9 +94,11 @@ public class ProductoServiceImpl implements ProductoService {
                 // Garantizar asignación de imágenes y texto limpio sin mojibake
                 for (GestoPagoProductResponse p : response.getProductos()) {
                     p.setDescripcion(corregirTexto(p.getDescripcion()));
-                    p.setCategoria(corregirTexto(p.getCategoria()));
+                    p.setCategoria(normalizarCategoria(corregirTexto(p.getCategoria()), p.getDescripcion()));
                     if (StringUtils.isBlank(p.getImagenUrl())) {
-                        p.setImagenUrl(resolverImagenUrl(p.getDescripcion(), p.getCodigo()));
+                        p.setImagenUrl(p.getIdServicio() != null
+                                ? "/gestopago/logo/" + p.getIdServicio()
+                                : resolverImagenUrl(p.getDescripcion(), p.getCodigo()));
                     }
                 }
                 sincronizarConPostgreSQL(response);
@@ -89,8 +108,13 @@ public class ProductoServiceImpl implements ProductoService {
 
         } catch (Exception e) {
             long duration = System.currentTimeMillis() - startTime;
-            log.warn("Servicio externo no disponible tras {} ms ({}: {}). Utilizando catálogo local de contingencia...",
+            log.warn("Servicio externo no disponible tras {} ms ({}: {}). Utilizando catálogo oficial GestoPago CSV...",
                     duration, e.getClass().getSimpleName(), e.getMessage());
+            GestoPagoProductListResponse csvCatalog = cargarCatalogoGestoPagoCsv();
+            if (csvCatalog != null && csvCatalog.getProductos() != null && !csvCatalog.getProductos().isEmpty()) {
+                log.info("Catálogo oficial GestoPago CSV cargado exitosamente con {} productos", csvCatalog.getProductos().size());
+                return csvCatalog;
+            }
             GestoPagoProductListResponse local = obtenerCatalogoLocal();
             if (local != null && local.getProductos() != null && !local.getProductos().isEmpty()) {
                 log.info("Catálogo local de contingencia servido exitosamente con {} productos", local.getProductos().size());
@@ -98,6 +122,214 @@ public class ProductoServiceImpl implements ProductoService {
             }
             log.info("Catálogo estático de contingencia servido directamente");
             return catalogoEstaticoFallback();
+        }
+    }
+
+    /**
+     * Carga el catálogo oficial de productos GestoPago desde MongoDB (colección catalogo_productos).
+     */
+    private GestoPagoProductListResponse cargarCatalogoDesdeMongo() {
+        if (catalogoProductoRepository == null) {
+            return null;
+        }
+        try {
+            List<CatalogoProducto> docs = catalogoProductoRepository.findAllByOrderByServicioAscNombreProductoAsc();
+            if (docs == null || docs.isEmpty()) {
+                return null;
+            }
+            List<GestoPagoProductResponse> list = new ArrayList<>(docs.size());
+            for (CatalogoProducto doc : docs) {
+                GestoPagoProductResponse mapped = mapearProductoCatalogo(
+                        doc.getServicio(),
+                        doc.getNombreProducto(),
+                        doc.getIdServicio(),
+                        doc.getIdProducto(),
+                        doc.getIdCatTipoServicio(),
+                        doc.getTipoFront(),
+                        doc.getPrecio(),
+                        doc.getTipoReferencia(),
+                        doc.getLegend(),
+                        doc.getUrlLogo()
+                );
+                if (mapped != null) {
+                    list.add(mapped);
+                }
+            }
+            if (list.isEmpty()) {
+                return null;
+            }
+            return GestoPagoProductListResponse.builder()
+                    .codigo(0)
+                    .mensaje("Catálogo oficial GestoPago obtenido desde MongoDB")
+                    .productos(list)
+                    .build();
+        } catch (Exception ex) {
+            log.warn("No fue posible consultar catálogo en MongoDB ({}), continuando con fallback: {}",
+                    ex.getClass().getSimpleName(), ex.getMessage());
+            return null;
+        }
+    }
+
+    /**
+     * Carga el catálogo oficial de productos GestoPago desde resources/gestopago/catalogo_productos.csv.
+     */
+    private GestoPagoProductListResponse cargarCatalogoGestoPagoCsv() {
+        try (var is = getClass().getClassLoader().getResourceAsStream("gestopago/catalogo_productos.csv")) {
+            if (is == null) {
+                return null;
+            }
+            List<GestoPagoProductResponse> list = new ArrayList<>();
+            try (BufferedReader reader = new BufferedReader(new InputStreamReader(is, StandardCharsets.UTF_8))) {
+                String header = reader.readLine();
+                if (header == null) {
+                    return null;
+                }
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    if (StringUtils.isBlank(line)) {
+                        continue;
+                    }
+                    List<String> cols = parseCsvLine(line);
+                    if (cols.size() < 13) {
+                        continue;
+                    }
+                    GestoPagoProductResponse mapped = mapearProductoCatalogo(
+                            cols.get(1),
+                            cols.get(2),
+                            parseIntOrNull(cols.get(3)),
+                            parseIntOrNull(cols.get(4)),
+                            parseIntOrNull(cols.get(5)),
+                            parseIntOrNull(cols.get(6)),
+                            parseBigDecimalOrDefault(cols.get(8), BigDecimal.ZERO),
+                            cols.get(10),
+                            cols.get(11),
+                            cols.get(12)
+                    );
+                    if (mapped != null) {
+                        list.add(mapped);
+                    }
+                }
+            }
+            if (list.isEmpty()) {
+                return null;
+            }
+            return GestoPagoProductListResponse.builder()
+                    .codigo(0)
+                    .mensaje("Catálogo oficial GestoPago cargado exitosamente")
+                    .productos(list)
+                    .build();
+        } catch (Exception ex) {
+            log.warn("No fue posible cargar catálogo CSV de GestoPago: {}", ex.getMessage());
+            return null;
+        }
+    }
+
+    private GestoPagoProductResponse mapearProductoCatalogo(
+            String rawServicio,
+            String rawNombreProducto,
+            Integer idServicio,
+            Integer idProducto,
+            Integer idCatTipoServicio,
+            Integer tipoFront,
+            BigDecimal rawPrecio,
+            String rawTipoReferencia,
+            String rawLegend,
+            String rawUrlLogo) {
+        if (idProducto == null) {
+            return null;
+        }
+        String servicio = StringUtils.trimToEmpty(rawServicio);
+        String nombreProducto = StringUtils.trimToEmpty(rawNombreProducto);
+        BigDecimal precio = rawPrecio != null ? rawPrecio : BigDecimal.ZERO;
+        String tipoReferencia = StringUtils.trimToNull(rawTipoReferencia);
+        String legend = StringUtils.trimToNull(rawLegend);
+        String urlLogo = StringUtils.trimToEmpty(rawUrlLogo);
+
+        String descripcion;
+        if (nombreProducto.isEmpty()) {
+            descripcion = servicio;
+        } else if (servicio.isEmpty() || nombreProducto.toLowerCase().startsWith(servicio.toLowerCase())) {
+            descripcion = nombreProducto;
+        } else {
+            descripcion = servicio + " - " + nombreProducto;
+        }
+
+        BigDecimal montoMin = precio.compareTo(BigDecimal.ZERO) > 0 ? precio : new BigDecimal("10.00");
+        BigDecimal montoMax = (tipoFront != null && tipoFront == 1 && precio.compareTo(BigDecimal.ZERO) > 0)
+                ? precio
+                : new BigDecimal("10000.00");
+
+        String imagenUrl = !urlLogo.isEmpty()
+                ? urlLogo
+                : (idServicio != null ? "/gestopago/logo/" + idServicio : resolverImagenUrl(descripcion, "GP-" + idProducto));
+
+        return GestoPagoProductResponse.builder()
+                .idProducto(idProducto)
+                .idServicio(idServicio)
+                .servicio(servicio)
+                .codigo("GP-" + idProducto)
+                .descripcion(corregirTexto(descripcion))
+                .categoria(mapearCategoriaGestoPago(idCatTipoServicio, servicio, descripcion))
+                .montoMinimo(montoMin)
+                .montoMaximo(montoMax)
+                .comision(BigDecimal.ZERO)
+                .activo(true)
+                .imagenUrl(imagenUrl)
+                .tipoReferencia(tipoReferencia)
+                .legend(corregirTexto(legend))
+                .build();
+    }
+
+    private static String mapearCategoriaGestoPago(Integer idCat, String servicio, String descripcion) {
+        if (idCat != null) {
+            switch (idCat) {
+                case 2, 3, 4, 12, 13 -> { return "TELEFONIA"; }
+                case 19 -> { return "PAQUETES"; }
+                case 10, 11, 16 -> { return "ENTRETENIMIENTO"; }
+                case 1, 5, 7, 8, 9, 15, 18, 50, 60 -> { return "SERVICIOS"; }
+                default -> { }
+            }
+        }
+        return normalizarCategoria("", servicio + " " + descripcion);
+    }
+
+    private static List<String> parseCsvLine(String line) {
+        List<String> fields = new ArrayList<>();
+        StringBuilder current = new StringBuilder();
+        boolean inQuotes = false;
+        for (int i = 0; i < line.length(); i++) {
+            char ch = line.charAt(i);
+            if (ch == '"') {
+                if (inQuotes && i + 1 < line.length() && line.charAt(i + 1) == '"') {
+                    current.append('"');
+                    i++;
+                } else {
+                    inQuotes = !inQuotes;
+                }
+            } else if (ch == ',' && !inQuotes) {
+                fields.add(current.toString());
+                current.setLength(0);
+            } else {
+                current.append(ch);
+            }
+        }
+        fields.add(current.toString());
+        return fields;
+    }
+
+    private static Integer parseIntOrNull(String value) {
+        try {
+            return StringUtils.isBlank(value) ? null : Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            return null;
+        }
+    }
+
+    private static BigDecimal parseBigDecimalOrDefault(String value, BigDecimal fallback) {
+        try {
+            return StringUtils.isBlank(value) ? fallback : new BigDecimal(value.trim());
+        } catch (NumberFormatException e) {
+            return fallback;
         }
     }
 
@@ -133,7 +365,7 @@ public class ProductoServiceImpl implements ProductoService {
                             .idProducto(e.getIdProducto())
                             .codigo(e.getCodigo())
                             .descripcion(corregirTexto(e.getDescripcion()))
-                            .categoria(corregirTexto(e.getCategoria()))
+                            .categoria(normalizarCategoria(corregirTexto(e.getCategoria()), e.getDescripcion()))
                             .montoMinimo(e.getMontoMinimo())
                             .montoMaximo(e.getMontoMaximo())
                             .comision(e.getComision())
@@ -177,6 +409,48 @@ public class ProductoServiceImpl implements ProductoService {
         }
 
         throw new GestoPagoAuthException("No se encontró ningún Bearer Token configurado o disponible para la integración");
+    }
+
+    @Override
+    public java.util.Map<String, List<GestoPagoProductResponse>> obtenerCatalogosAgrupados() {
+        GestoPagoProductListResponse lista = obtenerListaProductos();
+        java.util.Map<String, List<GestoPagoProductResponse>> agrupados = new java.util.LinkedHashMap<>();
+        agrupados.put("TELEFONIA", new java.util.ArrayList<>());
+        agrupados.put("PAQUETES", new java.util.ArrayList<>());
+        agrupados.put("SERVICIOS", new java.util.ArrayList<>());
+        agrupados.put("ENTRETENIMIENTO", new java.util.ArrayList<>());
+        agrupados.put("OTROS", new java.util.ArrayList<>());
+
+        if (lista != null && lista.getProductos() != null) {
+            for (GestoPagoProductResponse p : lista.getProductos()) {
+                String cat = normalizarCategoria(p.getCategoria(), p.getDescripcion());
+                p.setCategoria(cat);
+                agrupados.computeIfAbsent(cat, k -> new java.util.ArrayList<>()).add(p);
+            }
+        }
+        agrupados.entrySet().removeIf(e -> e.getValue().isEmpty());
+        return agrupados;
+    }
+
+    public static String normalizarCategoria(String categoria, String descripcion) {
+        String c = (categoria != null ? categoria : "").trim().toUpperCase();
+        String d = (descripcion != null ? descripcion : "").trim().toUpperCase();
+        if (c.contains("PAQUETE") || c.contains("INTERNET") || d.contains("PAQUETE") || d.contains("AMIGO SIN LIMITE")) {
+            return "PAQUETES";
+        }
+        if (c.contains("TELEFON") || c.contains("RECARGA") || c.contains("TIEMPO AIRE") || c.contains("TAE")
+                || d.contains("TELCEL") || d.contains("MOVISTAR") || d.contains("AT&T") || d.contains("ATT") || d.contains("UNEFON") || d.contains("BAIT")) {
+            return "TELEFONIA";
+        }
+        if (c.contains("ENTRETENIMIENTO") || c.contains("PIN") || c.contains("JUEGO") || c.contains("GIFT") || c.contains("STREAM")
+                || d.contains("NETFLIX") || d.contains("SPOTIFY") || d.contains("XBOX") || d.contains("PLAYSTATION") || d.contains("AMAZON") || d.contains("GOOGLE PLAY")) {
+            return "ENTRETENIMIENTO";
+        }
+        if (c.contains("SERVICIO") || c.contains("LUZ") || c.contains("AGUA") || c.contains("GAS") || c.contains("TV")
+                || d.contains("CFE") || d.contains("TELMEX") || d.contains("IZZI") || d.contains("TOTALPLAY") || d.contains("NATURGY")) {
+            return "SERVICIOS";
+        }
+        return c.isEmpty() ? "OTROS" : c;
     }
 
     @Override

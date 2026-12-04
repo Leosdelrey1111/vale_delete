@@ -3,6 +3,7 @@ import type { Product } from '../domain/types';
 
 interface RawProduct {
   idProducto?: unknown;
+  idServicio?: unknown;
   codigo?: unknown;
   descripcion?: unknown;
   categoria?: unknown;
@@ -77,6 +78,7 @@ export function normalizeProduct(r: RawProduct): Product | null {
 
   return {
     idProducto: id,
+    idServicio: typeof r.idServicio === 'number' ? r.idServicio : undefined,
     codigo,
     descripcion,
     categoria: typeof r.categoria === 'string' && r.categoria ? sanitizar(r.categoria) : 'General',

@@ -28,20 +28,40 @@ export function ProductDetailPage() {
 
   return (
     <section className="detail">
-      <Link to="/">← Catálogo</Link>
+      <div className="detail-topbar">
+        <Link to="/" className="back-pill">
+          ← Volver al catálogo
+        </Link>
+      </div>
       <div className="detail-grid">
-        <div className="card">
+        <div className="card detail-summary">
           <ProductImage src={product.imagenUrl} name={product.descripcion} code={product.codigo} className="large" />
-          <h1>{product.descripcion}</h1>
-          <p className="muted">
-            {product.categoria} · Código {product.codigo}
-          </p>
-          {product.montoMinimo !== undefined && product.montoMaximo !== undefined && (
-            <p>
-              Rango: {formatMoney(product.montoMinimo)} – {formatMoney(product.montoMaximo)}
-            </p>
-          )}
-          {product.comision !== undefined && <p>Comisión: {formatMoney(product.comision)}</p>}
+          <div className="detail-badges">
+            <span className="product-badge">{product.categoria === 'METODO_PAGO' ? 'MÉTODO DE PAGO' : product.categoria}</span>
+            <span className="detail-code">Código {product.codigo}</span>
+          </div>
+          <h1 className="detail-title">{product.descripcion}</h1>
+
+          <dl className="spec-list">
+            {product.montoMinimo !== undefined && product.montoMaximo !== undefined && (
+              <div className="spec-row">
+                <dt>Rango permitido</dt>
+                <dd>{formatMoney(product.montoMinimo)} – {formatMoney(product.montoMaximo)}</dd>
+              </div>
+            )}
+            <div className="spec-row">
+              <dt>Comisión Hasani</dt>
+              <dd className="spec-ok">{product.comision !== undefined ? formatMoney(product.comision) : '$0.00 MXN'}</dd>
+            </div>
+            <div className="spec-row">
+              <dt>Proveedor</dt>
+              <dd>GestoPago · En línea</dd>
+            </div>
+            <div className="spec-row">
+              <dt>Comprobante</dt>
+              <dd>Ticket oficial + correo</dd>
+            </div>
+          </dl>
         </div>
         <PurchasePanel product={product} />
       </div>

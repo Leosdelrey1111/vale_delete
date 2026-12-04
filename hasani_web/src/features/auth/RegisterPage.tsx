@@ -2,19 +2,12 @@ import { useState, useEffect } from 'react';
 import type { FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { z } from 'zod';
+import { PasswordInput } from '../../components/PasswordInput';
 import { userMessage } from '../../core/errors';
 import { authService } from '../../data/authService';
 import type { RegistroRequest, CodigoPostalInfo } from '../../data/authService';
+import { ESTADOS_CIVILES, ESTADOS_MEXICO, SEXOS, normalizarEstadoMexico } from '../../domain/catalogs';
 import { firstError } from '../../domain/validators';
-
-const SEXOS = ['FEMENINO', 'MASCULINO'] as const;
-const ESTADOS_CIVILES = [
-  { value: 'SOLTERO', label: 'Soltero(a)' },
-  { value: 'CASADO', label: 'Casado(a)' },
-  { value: 'DIVORCIADO', label: 'Divorciado(a)' },
-  { value: 'VIUDO', label: 'Viudo(a)' },
-  { value: 'UNION_LIBRE', label: 'Unión libre' },
-] as const;
 
 const LETRAS = /^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/;
 
@@ -30,7 +23,7 @@ const schema = z.object({
     limite.setFullYear(limite.getFullYear() - 18);
     return d <= limite;
   }, 'Debes ser mayor de 18 años'),
-  sexo: z.enum(SEXOS, { message: 'Selecciona tu sexo' }),
+  sexo: z.enum(['FEMENINO', 'MASCULINO', 'OTRO'], { message: 'Selecciona tu sexo' }),
   estadoCivil: z.enum(['SOLTERO', 'CASADO', 'DIVORCIADO', 'VIUDO', 'UNION_LIBRE'], { message: 'Selecciona tu estado civil' }),
   curp: z.string().trim().toUpperCase().regex(/^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/, 'CURP inválida (18 caracteres oficiales)'),
   rfc: z.string().trim().toUpperCase().regex(/^[A-ZÑ&]{3,4}\d{6}[A-V1-9][A-Z1-9][0-9A]$/, 'RFC inválido (12 o 13 caracteres con homoclave)'),
@@ -49,8 +42,8 @@ const schema = z.object({
     .string()
     .refine((v) => v.trim().length > 0, 'La contraseña no puede contener solo espacios')
     .regex(
-      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&._#-])[A-Za-z\d@$!%*?&._#-]{8,128}$/,
-      'Mínimo 8 caracteres con mayúscula, minúscula, número y símbolo (@$!%*?&._#-)',
+      /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&._#-])[A-Za-z\d@$!%*?&._#-]{8,72}$/,
+      'Mínimo 8 caracteres (máx. 72) con mayúscula, minúscula, número y símbolo (@$!%*?&._#-)',
     ),
 });
 
@@ -131,8 +124,6 @@ export function RegisterPage() {
   const [error, setError] = useState<string | null>(null);
   const [fieldWarnings, setFieldWarnings] = useState<Record<string, string>>({});
   const [pending, setPending] = useState(false);
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirm, setShowConfirm] = useState(false);
   
   // Domicilio dinámico por Código Postal
   const [currentStep, setCurrentStep] = useState<1 | 2 | 3>(1);
@@ -233,7 +224,7 @@ export function RegisterPage() {
 
           setForm((f) => ({
             ...f,
-            estado: info.estado || f.estado,
+            estado: normalizarEstadoMexico(info.estado) || f.estado,
             municipio: info.municipio || f.municipio,
             colonia: primeraCol || f.colonia,
             calle: primeraCalle || f.calle,
@@ -285,7 +276,7 @@ export function RegisterPage() {
         }
       }
     } else if (id === 'rfc') {
-      val = val.toUpperCase().replace(/[^A-Z0-9]/g, '');
+      val = val.toUpperCase().replace(/[^A-ZÑ&0-9]/g, '');
     } else if (id === 'municipio') {
       const munVal = val.trim();
       if (munVal.length >= 3) {
@@ -314,10 +305,8 @@ export function RegisterPage() {
       }
     }
 
-    if (maxLen && val.length >= maxLen) {
-      if (val.length > maxLen) {
-        val = val.slice(0, maxLen);
-      }
+    if (maxLen && val.length > maxLen) {
+      val = val.slice(0, maxLen);
       setFieldWarnings((prev) => ({ ...prev, [id]: 'Has superado el límite de caracteres permitido' }));
     } else {
       setFieldWarnings((prev) => {
@@ -406,6 +395,15 @@ export function RegisterPage() {
     setPending(true);
     setError(null);
     try {
+      try {
+        const disp = await authService.checkDisponibilidad({ correo: d.correo.trim() });
+        if (disp.correoDisponible === false) {
+          setError('El correo electrónico ya está registrado');
+          return;
+        }
+      } catch {
+        // Si no responde el endpoint previo, el registro completo validará la unicidad en backend
+      }
       await authService.register(body);
       navigate('/login', { replace: true, state: { registrado: true } });
     } catch (e) {
@@ -423,6 +421,10 @@ export function RegisterPage() {
     }
     if (!LETRAS.test(form.nombre.trim())) {
       setError('El nombre solo puede contener letras');
+      return false;
+    }
+    if (form.segundoNombre.trim() && (form.segundoNombre.trim().length > 50 || !LETRAS.test(form.segundoNombre.trim()))) {
+      setError('El segundo nombre solo puede contener letras (máx. 50)');
       return false;
     }
     if (!form.apellidoPaterno.trim() || form.apellidoPaterno.trim().length < 2) {
@@ -506,12 +508,31 @@ export function RegisterPage() {
     return true;
   };
 
-  const handleNextStep1 = (e: React.MouseEvent) => {
+  const handleNextStep1 = async (e: React.MouseEvent) => {
     e.preventDefault();
-    if (validarPaso1()) {
-      setCurrentStep(2);
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+    if (!validarPaso1() || pending) return;
+    setPending(true);
+    setError(null);
+    try {
+      const disp = await authService.checkDisponibilidad({
+        curp: form.curp.trim().toUpperCase(),
+        rfc: form.rfc.trim().toUpperCase(),
+      });
+      if (disp.curpDisponible === false) {
+        setError('La CURP ingresada ya se encuentra registrada');
+        return;
+      }
+      if (disp.rfcDisponible === false) {
+        setError('El RFC ingresado ya se encuentra registrado');
+        return;
+      }
+    } catch {
+      // Si el servicio no responde en este paso, el backend validará al enviar
+    } finally {
+      setPending(false);
     }
+    setCurrentStep(2);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleNextStep2 = (e: React.MouseEvent) => {
@@ -532,10 +553,13 @@ export function RegisterPage() {
   return (
     <div className="auth-wrap">
       <form className="card auth-card wide" onSubmit={(e) => void onSubmit(e)} noValidate>
-        <h1 style={{ marginBottom: '6px' }}>Crear cuenta</h1>
-        <p className="muted" style={{ marginBottom: '20px' }}>
-          Completa el cuestionario en 3 sencillos pasos. Todos los datos son obligatorios salvo segundo nombre y teléfono.
-        </p>
+        <div className="auth-header">
+          <span className="login-form-eyebrow">Apertura Digital · Hasani Pay</span>
+          <h1 style={{ margin: '0.15rem 0 0.2rem' }}>Crear cuenta</h1>
+          <p className="muted" style={{ margin: '0 0 0.75rem', fontSize: '0.92rem' }}>
+            Completa el cuestionario en 3 sencillos pasos. Todos los datos son obligatorios salvo segundo nombre y teléfono.
+          </p>
+        </div>
 
         {/* Stepper de 3 Secciones */}
         <div
@@ -647,7 +671,7 @@ export function RegisterPage() {
         {currentStep === 1 && (
           <div className="step-section">
             <h2 style={{ fontSize: '17px', color: '#1e293b', borderBottom: '1px solid #e2e8f0', paddingBottom: '6px', marginBottom: '14px' }}>
-              👤 Sección 1: Datos Personales e Identificación
+              Sección 1: Datos Personales e Identificación
             </h2>
             <div className="grid-2">
               {text('nombre', 'Nombre *', { maxLen: 50, soloLetras: true, props: { autoComplete: 'given-name' } })}
@@ -659,8 +683,11 @@ export function RegisterPage() {
                 <label htmlFor="sexo">Sexo *</label>
                 <select id="sexo" value={form.sexo} onChange={(e) => setForm((f) => ({ ...f, sexo: e.target.value }))}>
                   <option value="">Selecciona…</option>
-                  <option value="FEMENINO">Femenino</option>
-                  <option value="MASCULINO">Masculino</option>
+                  {SEXOS.map((s) => (
+                    <option key={s.value} value={s.value}>
+                      {s.label}
+                    </option>
+                  ))}
                 </select>
               </div>
               <div className="field">
@@ -694,7 +721,7 @@ export function RegisterPage() {
                 className="btn btn-primary"
                 style={{ minWidth: '180px', padding: '12px 20px', fontSize: '14px', fontWeight: 600 }}
               >
-                Siguiente: Domicilio ➔
+                Siguiente: Domicilio
               </button>
             </div>
           </div>
@@ -704,7 +731,7 @@ export function RegisterPage() {
         {currentStep === 2 && (
           <div className="step-section">
             <h2 style={{ fontSize: '17px', color: '#1e293b', borderBottom: '1px solid #e2e8f0', paddingBottom: '6px', marginBottom: '14px' }}>
-              📍 Sección 2: Domicilio y Ubicación
+              Sección 2: Domicilio y Ubicación
             </h2>
             <div className="grid-2">
               {/* Código Postal */}
@@ -725,7 +752,21 @@ export function RegisterPage() {
                 )}
               </div>
 
-              {text('estado', 'Estado *', { maxLen: 50 })}
+              <div className="field">
+                <label htmlFor="estado">Estado (Catálogo oficial) *</label>
+                <select
+                  id="estado"
+                  value={form.estado}
+                  onChange={(e) => setForm((f) => ({ ...f, estado: e.target.value }))}
+                >
+                  <option value="">Selecciona un estado…</option>
+                  {ESTADOS_MEXICO.map((edo) => (
+                    <option key={edo} value={edo}>
+                      {edo}
+                    </option>
+                  ))}
+                </select>
+              </div>
               {text('municipio', 'Municipio o alcaldía *', { maxLen: 100 })}
 
               {/* Colonias de la zona por API */}
@@ -774,7 +815,7 @@ export function RegisterPage() {
                           {calle}
                         </option>
                       ))}
-                      <option value="__OTRA__">➕ Escribir otra calle distinta…</option>
+                      <option value="__OTRA__">Escribir otra calle distinta…</option>
                     </select>
                   </div>
                 ) : (
@@ -826,18 +867,18 @@ export function RegisterPage() {
               <button
                 type="button"
                 onClick={handlePrevStep}
-                className="btn btn-secondary"
-                style={{ padding: '12px 18px', fontSize: '14px', background: '#e2e8f0', color: '#1e293b', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+                className="btn"
+                style={{ padding: '10px 18px', fontSize: '14px' }}
               >
-                ⬅ Anterior
+                Anterior
               </button>
               <button
                 type="button"
                 onClick={handleNextStep2}
                 className="btn btn-primary"
-                style={{ minWidth: '180px', padding: '12px 20px', fontSize: '14px', fontWeight: 600 }}
+                style={{ minWidth: '180px', padding: '10px 20px', fontSize: '14px', fontWeight: 600 }}
               >
-                Siguiente: Contacto y Seguridad ➔
+                Siguiente: Contacto y Seguridad
               </button>
             </div>
           </div>
@@ -847,7 +888,7 @@ export function RegisterPage() {
         {currentStep === 3 && (
           <div className="step-section">
             <h2 style={{ fontSize: '17px', color: '#1e293b', borderBottom: '1px solid #e2e8f0', paddingBottom: '6px', marginBottom: '14px' }}>
-              💼 Sección 3: Contacto, Empleo y Seguridad
+              Sección 3: Contacto, Empleo y Seguridad
             </h2>
 
             <div className="grid-2">
@@ -909,7 +950,6 @@ export function RegisterPage() {
                 <div style={{ marginTop: '16px', background: '#f8fafc', padding: '18px', borderRadius: '14px', border: '1px solid #e2e8f0', boxShadow: '0 4px 10px rgba(15, 23, 42, 0.04)' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px', flexWrap: 'wrap', gap: '8px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '18px' }}>🏛️</span>
                       <div>
                         <div style={{ fontWeight: 800, fontSize: '14px', color: '#0f172a' }}>
                           Tabulador Salarial Institucional (CNBV / CONASAMI)
@@ -970,7 +1010,7 @@ export function RegisterPage() {
                   <div style={{ background: '#ffffff', padding: '12px', borderRadius: '10px', border: '1px solid #e2e8f0', marginBottom: '14px' }}>
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                       <span style={{ fontSize: '12px', fontWeight: 600, color: '#475569' }}>
-                        🎚️ Ajuste dinámico con deslizador:
+                        Ajuste dinámico con deslizador:
                       </span>
                       <span style={{ fontSize: '13px', fontWeight: 800, color: '#2563eb' }}>
                         {currentVal > 0 ? `$${currentVal.toLocaleString('es-MX', { minimumFractionDigits: 2 })} MXN` : 'Sin definir'}
@@ -994,7 +1034,6 @@ export function RegisterPage() {
 
                   {/* Beneficios Institucionales */}
                   <div style={{ background: '#ffffff', padding: '10px 12px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '14px', display: 'flex', alignItems: 'center', gap: '8px' }}>
-                    <span style={{ fontSize: '16px' }}>🛡️</span>
                     <span style={{ fontSize: '11px', color: '#334155' }}>
                       <strong>Perfilamiento CNBV:</strong> {activeTab.label} ({activeTab.segmento}) · <strong>Beneficios:</strong> {activeTab.beneficio}
                     </span>
@@ -1011,39 +1050,19 @@ export function RegisterPage() {
 
             {/* Seguridad / Contraseñas */}
             <h3 style={{ fontSize: '15px', color: '#1e293b', marginTop: '18px', marginBottom: '10px' }}>
-              🔒 Credenciales de Acceso
+              Credenciales de Acceso
             </h3>
             <div className="grid-2">
-              <div className="field" style={{ position: 'relative' }}>
+              <div className="field">
                 <label htmlFor="password">Contraseña *</label>
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <input
-                    id="password"
-                    type={showPassword ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={form.password}
-                    maxLength={128}
-                    onChange={handleTextChange('password', 128)}
-                    style={{ width: '100%', paddingRight: '40px' }}
-                    placeholder="Mínimo 8 caracteres (mayús, min, núm, símb)"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    style={{
-                      position: 'absolute',
-                      right: '10px',
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontSize: '16px',
-                      color: '#64748b',
-                    }}
-                    title={showPassword ? 'Ocultar contraseña' : 'Ver contraseña'}
-                  >
-                    {showPassword ? '🙈' : '👁️'}
-                  </button>
-                </div>
+                <PasswordInput
+                  id="password"
+                  autoComplete="new-password"
+                  value={form.password}
+                  maxLength={72}
+                  onChange={handleTextChange('password', 72)}
+                  placeholder="8 a 72 caracteres (mayús, min, núm, símb)"
+                />
                 {fieldWarnings['password'] && (
                   <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '3px', display: 'block' }}>
                     {fieldWarnings['password']}
@@ -1051,49 +1070,29 @@ export function RegisterPage() {
                 )}
               </div>
 
-              <div className="field" style={{ position: 'relative' }}>
+              <div className="field">
                 <label htmlFor="confirm">Confirmar contraseña *</label>
-                <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
-                  <input
-                    id="confirm"
-                    type={showConfirm ? 'text' : 'password'}
-                    autoComplete="new-password"
-                    value={confirm}
-                    maxLength={128}
-                    onChange={(e) => {
-                      const val = e.target.value;
-                      if (val.length >= 128) {
-                        setFieldWarnings((prev) => ({ ...prev, confirm: 'Has superado el límite de caracteres permitido' }));
-                      } else {
-                        setFieldWarnings((prev) => {
-                          if (!prev.confirm) return prev;
-                          const next = { ...prev };
-                          delete next.confirm;
-                          return next;
-                        });
-                      }
-                      setConfirm(val.slice(0, 128));
-                    }}
-                    style={{ width: '100%', paddingRight: '40px' }}
-                    placeholder="Confirma tu contraseña"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowConfirm(!showConfirm)}
-                    style={{
-                      position: 'absolute',
-                      right: '10px',
-                      background: 'none',
-                      border: 'none',
-                      cursor: 'pointer',
-                      fontSize: '16px',
-                      color: '#64748b',
-                    }}
-                    title={showConfirm ? 'Ocultar contraseña' : 'Ver contraseña'}
-                  >
-                    {showConfirm ? '🙈' : '👁️'}
-                  </button>
-                </div>
+                <PasswordInput
+                  id="confirm"
+                  autoComplete="new-password"
+                  value={confirm}
+                  maxLength={72}
+                  onChange={(e) => {
+                    const val = e.target.value;
+                    if (val.length > 72) {
+                      setFieldWarnings((prev) => ({ ...prev, confirm: 'Has superado el límite de caracteres permitido' }));
+                    } else {
+                      setFieldWarnings((prev) => {
+                        if (!prev.confirm) return prev;
+                        const next = { ...prev };
+                        delete next.confirm;
+                        return next;
+                      });
+                    }
+                    setConfirm(val.slice(0, 72));
+                  }}
+                  placeholder="Confirma tu contraseña"
+                />
                 {fieldWarnings['confirm'] && (
                   <span style={{ color: '#ef4444', fontSize: '11px', marginTop: '3px', display: 'block' }}>
                     {fieldWarnings['confirm']}
@@ -1112,13 +1111,13 @@ export function RegisterPage() {
               <button
                 type="button"
                 onClick={handlePrevStep}
-                className="btn btn-secondary"
-                style={{ padding: '12px 18px', fontSize: '14px', background: '#e2e8f0', color: '#1e293b', border: 'none', borderRadius: '8px', cursor: 'pointer' }}
+                className="btn"
+                style={{ padding: '10px 18px', fontSize: '14px' }}
               >
-                ⬅ Anterior
+                Anterior
               </button>
-              <button type="submit" className="btn btn-primary" disabled={pending} style={{ minWidth: '180px', padding: '12px 20px', fontSize: '14px', fontWeight: 700 }}>
-                {pending ? 'Creando cuenta…' : 'Crear cuenta ✨'}
+              <button type="submit" className="btn btn-primary" disabled={pending} style={{ minWidth: '180px', padding: '10px 20px', fontSize: '14px', fontWeight: 700 }}>
+                {pending ? 'Creando cuenta…' : 'Crear cuenta'}
               </button>
             </div>
           </div>

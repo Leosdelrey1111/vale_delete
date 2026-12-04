@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
 import { isAppError, userMessage } from '../../core/errors';
-import { firstError, totpOnlySchema } from '../../domain/validators';
+import { firstError, otpSchema } from '../../domain/validators';
 import { CHALLENGE_TTL_MS, useAuthStore } from './authStore';
 
 /** Segundo factor: código de 6 dígitos enviado por correo (validado siempre en el servidor). */
@@ -27,7 +27,7 @@ export function TwoFactorPage() {
       clearChallenge();
       return;
     }
-    const msg = firstError(totpOnlySchema.safeParse(code));
+    const msg = firstError(otpSchema.safeParse(code));
     if (msg) return setError(msg);
     setPending(true);
     setError(null);
@@ -52,10 +52,15 @@ export function TwoFactorPage() {
         <input
           id="otp"
           value={code}
-          onChange={(e) => setCode(e.target.value)}
-          inputMode="numeric"
+          onChange={(e) => {
+            const v = e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, '');
+            setCode(v);
+            setError(v.length > 0 ? firstError(otpSchema.safeParse(v)) : null);
+          }}
+          onBlur={() => setError(firstError(otpSchema.safeParse(code)))}
+          inputMode="text"
           autoComplete="one-time-code"
-          maxLength={6}
+          maxLength={9}
           autoFocus
         />
         <div aria-live="polite" className="form-error">
