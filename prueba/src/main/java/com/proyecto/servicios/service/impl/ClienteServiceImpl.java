@@ -158,7 +158,7 @@ public class ClienteServiceImpl implements ClienteService {
                 .curp(curp)
                 .rfc(rfc)
                 .sexo(request.getSexo().trim().toUpperCase())
-                .nacionalidad(StringUtils.defaultIfBlank(request.getNacionalidad(), "Mexicana").trim())
+                .nacionalidad(StringUtils.defaultIfBlank(request.getNacionalidad(), "MEXICANA").trim().toUpperCase())
                 .estadoCivil(request.getEstadoCivil().trim().toUpperCase())
                 .correo(correo)
                 .telefonoMovil(telMovilLimpio)
@@ -188,10 +188,10 @@ public class ClienteServiceImpl implements ClienteService {
         domicilioRepository.save(domicilio);
         clienteGuardado.setDomicilio(domicilio);
 
-        // 5. Creación automática de Cuenta Bancaria
+        // 5. Creación automática de Cuenta Bancaria con saldo inicial $0.00 por defecto
         BigDecimal saldoInicial = (request.getSaldoInicial() != null && request.getSaldoInicial().compareTo(BigDecimal.ZERO) >= 0)
                 ? request.getSaldoInicial()
-                : new BigDecimal("1000.00");
+                : BigDecimal.ZERO;
 
         CuentaEntity cuenta = generarCuentaBancaria(clienteGuardado, saldoInicial);
         CuentaEntity cuentaGuardada = cuentaRepository.save(cuenta);

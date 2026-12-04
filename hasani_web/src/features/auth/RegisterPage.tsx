@@ -1036,7 +1036,7 @@ export function RegisterPage() {
             </div>
 
             {/* Rango de Ingreso Mensual */}
-            <div className="grid-2" style={{ marginTop: '12px' }}>
+            <div style={{ marginTop: '12px' }}>
               <div className="field">
                 <label htmlFor="rangoIngreso">Rango de Ingreso *</label>
                 <select
@@ -1048,7 +1048,6 @@ export function RegisterPage() {
                   }
                   onChange={(e) => {
                     const val = e.target.value;
-                    if (!val) return;
                     setForm((f) => ({ ...f, ingresoMensual: val }));
                     setFieldWarnings((prev) => {
                       const next = { ...prev };
@@ -1065,12 +1064,12 @@ export function RegisterPage() {
                   <option value="75000.00">$50,001 - $100,000 MXN</option>
                   <option value="150000.00">Más de $100,000 MXN</option>
                 </select>
+                {fieldWarnings.ingresoMensual && (
+                  <small className="field-error" style={{ color: '#b91c1c' }}>
+                    {fieldWarnings.ingresoMensual}
+                  </small>
+                )}
               </div>
-              {text('ingresoMensual', 'Ingreso mensual confirmado (MXN) *', {
-                maxLen: 13,
-                esMoneda: true,
-                props: { inputMode: 'decimal', placeholder: 'Ej. 22500.00' }
-              })}
             </div>
 
             {/* Seguridad / Contraseñas */}

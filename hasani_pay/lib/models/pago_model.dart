@@ -101,7 +101,7 @@ class PlanItem {
 
 class CatalogoPlanes {
   static List<PlanItem> obtenerPlanesParaProducto(ProductModel p) {
-    // El catÃ¡logo oficial de GestoPago ya define cada producto y su precio exacto o rango.
+    // El catálogo oficial de GestoPago ya define cada producto y su precio exacto o rango.
     return const [];
   }
 }
@@ -134,7 +134,7 @@ class ProductModel {
     if (t == null) return '';
     var s = t;
     try {
-      if (s.contains('Ãƒ') || s.contains('Ã‚') || s.contains('\u00C3') || s.contains('\u00C2')) {
+      if (s.contains('Ã') || s.contains('Â') || s.contains('\u00C3') || s.contains('\u00C2')) {
         final rec = utf8.decode(latin1.encode(s));
         if (!rec.contains('\uFFFD')) {
           s = rec;
@@ -142,26 +142,26 @@ class ProductModel {
       }
     } catch (_) {}
     return s
-        .replaceAll('MÃƒÂ©todo', 'MÃ©todo')
-        .replaceAll('ÃƒÂ©', 'Ã©')
-        .replaceAll('ÃƒÂ¡', 'Ã¡')
-        .replaceAll('ÃƒÂ­', 'Ã­')
-        .replaceAll('ÃƒÂ³', 'Ã³')
-        .replaceAll('ÃƒÂº', 'Ãº')
-        .replaceAll('ÃƒÂ±', 'Ã±')
-        .replaceAll('ÃƒÂ', 'Ã')
-        .replaceAll('ÃƒÂ‰', 'Ã‰')
-        .replaceAll('ÃƒÂ', 'Ã')
-        .replaceAll('ÃƒÂ“', 'Ã“')
-        .replaceAll('ÃƒÂš', 'Ãš')
-        .replaceAll('ÃƒÂ‘', 'Ã‘')
-        .replaceAll('LÃƒÂ­mite', 'LÃ­mite')
-        .replaceAll('DÃƒÂ­as', 'DÃ­as')
-        .replaceAll('EstÃƒÂ¡ndar', 'EstÃ¡ndar')
-        .replaceAll('Fibra Optica', 'Fibra Ã“ptica')
-        .replaceAll('Telefonia', 'TelefonÃ­a')
-        .replaceAll('Suscripcion', 'SuscripciÃ³n')
-        .replaceAll('Ãƒ', 'Ã­');
+        .replaceAll('MÃ©todo', 'Método')
+        .replaceAll('Ã©', 'é')
+        .replaceAll('Ã¡', 'á')
+        .replaceAll('Ã­', 'í')
+        .replaceAll('Ã³', 'ó')
+        .replaceAll('Ãº', 'ú')
+        .replaceAll('Ã±', 'ñ')
+        .replaceAll('Ã', 'Á')
+        .replaceAll('Ã', 'É')
+        .replaceAll('Ã', 'Í')
+        .replaceAll('Ã', 'Ó')
+        .replaceAll('Ã', 'Ú')
+        .replaceAll('Ã', 'Ñ')
+        .replaceAll('LÃ­mite', 'Límite')
+        .replaceAll('DÃ­as', 'Días')
+        .replaceAll('EstÃ¡ndar', 'Estándar')
+        .replaceAll('Fibra Optica', 'Fibra Óptica')
+        .replaceAll('Telefonia', 'Telefonía')
+        .replaceAll('Suscripcion', 'Suscripción')
+        .replaceAll('Ã', 'í');
   }
 
   factory ProductModel.fromJson(Map<String, dynamic> json) {
@@ -298,10 +298,10 @@ class PagoResponse {
   });
 
   bool get esAbono =>
-      (mensajeRespuesta != null && mensajeRespuesta!.toUpperCase().contains('DEPÃ“SITO')) ||
+      (mensajeRespuesta != null && mensajeRespuesta!.toUpperCase().contains('DEPÓSITO')) ||
       (mensajeRespuesta != null && mensajeRespuesta!.toUpperCase().contains('ABONO')) ||
       (telefonoReferencia != null && telefonoReferencia!.toUpperCase().contains('SPEI')) ||
-      (productoDescripcion != null && productoDescripcion!.toUpperCase().contains('DEPÃ“SITO'));
+      (productoDescripcion != null && productoDescripcion!.toUpperCase().contains('DEPÓSITO'));
 
   factory PagoResponse.fromJson(Map<String, dynamic> json) {
     DateTime? parsedDate;

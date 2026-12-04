@@ -88,8 +88,8 @@ class _MainAppControllerState extends State<MainAppController> {
   UserSessionModel? _session;
   LoginChallengeModel? _challenge;
 
-  // NavegaciÃ³n
-  int _activeNavIndex = 0; // 0: CatÃ¡logo, 1: Historial, 2: Admin
+  // Navegación
+  int _activeNavIndex = 0; // 0: Catálogo, 1: Historial, 2: Admin
 
   // Controladores Auth
   final _emailController = TextEditingController();
@@ -104,9 +104,9 @@ class _MainAppControllerState extends State<MainAppController> {
   bool _showConflictDialog = false;
   bool _mostrarPasswordLogin = false;
 
-  // RecuperaciÃ³n de ContraseÃ±a
+  // Recuperación de Contraseña
   bool _isRecoveringPassword = false;
-  int _recuperarPaso = 1; // 1: Solicitar cÃ³digo, 2: Ingresar cÃ³digo y nueva contraseÃ±a
+  int _recuperarPaso = 1; // 1: Solicitar código, 2: Ingresar código y nueva contraseña
   bool _recuperarLoading = false;
   String? _recuperarError;
   String? _recuperarExito;
@@ -159,7 +159,7 @@ class _MainAppControllerState extends State<MainAppController> {
   bool _regShowConfirm = false;
   int _registroPaso = 1; // 1: Datos Personales, 2: Domicilio, 3: Contacto, Empleo y Seguridad
 
-  // CatÃ¡logo
+  // Catálogo
   List<ProductModel> _productos = [];
   bool _loadingProductos = false;
   String _filtroBusqueda = '';
@@ -169,7 +169,7 @@ class _MainAppControllerState extends State<MainAppController> {
   List<PagoResponse> _historial = [];
   bool _loadingHistorial = false;
 
-  // AdministraciÃ³n
+  // Administración
   AdminDashboardModel? _adminDashboard;
   List<AdminUsuarioModel> _adminUsuarios = [];
   List<AdminTransaccionModel> _adminTransacciones = [];
@@ -217,7 +217,7 @@ class _MainAppControllerState extends State<MainAppController> {
     super.dispose();
   }
 
-  // ===================== AUTENTICACIÃ“N =====================
+  // ===================== AUTENTICACIÓN =====================
 
   Future<void> _handleLogin({bool force = true}) async {
     final rawCorreo = _emailController.text;
@@ -228,35 +228,35 @@ class _MainAppControllerState extends State<MainAppController> {
     if (rawCorreo.isNotEmpty && correo.isEmpty) {
       setState(() {
         _authLoading = false;
-        _authError = 'El correo no puede contener Ãºnicamente espacios en blanco';
+        _authError = 'El correo no puede contener únicamente espacios en blanco';
       });
       return;
     }
     if (correo.isEmpty) {
       setState(() {
         _authLoading = false;
-        _authError = 'Por favor ingresa tu correo electrÃ³nico';
+        _authError = 'Por favor ingresa tu correo electrónico';
       });
       return;
     }
     if (!correo.contains('@') || !correo.contains('.')) {
       setState(() {
         _authLoading = false;
-        _authError = 'Ingresa un correo electrÃ³nico con formato vÃ¡lido (ej. usuario@hasanipay.com)';
+        _authError = 'Ingresa un correo electrónico con formato válido (ej. usuario@hasanipay.com)';
       });
       return;
     }
     if (rawPassword.isNotEmpty && password.trim().isEmpty) {
       setState(() {
         _authLoading = false;
-        _authError = 'La contraseÃ±a no puede contener Ãºnicamente espacios en blanco';
+        _authError = 'La contraseña no puede contener únicamente espacios en blanco';
       });
       return;
     }
     if (password.isEmpty) {
       setState(() {
         _authLoading = false;
-        _authError = 'Por favor ingresa tu contraseÃ±a de acceso';
+        _authError = 'Por favor ingresa tu contraseña de acceso';
       });
       return;
     }
@@ -295,7 +295,7 @@ class _MainAppControllerState extends State<MainAppController> {
     if (_challenge == null) return;
     final code = _otpController.text.trim();
     if (code.length < 4 || code.length > 6) {
-      setState(() => _authError = 'El cÃ³digo o PIN debe contener entre 4 y 6 dÃ­gitos numÃ©ricos');
+      setState(() => _authError = 'El código o PIN debe contener entre 4 y 6 dígitos numéricos');
       return;
     }
 
@@ -325,17 +325,17 @@ class _MainAppControllerState extends State<MainAppController> {
     }
   }
 
-  // ===================== RECUPERACIÃ“N DE CONTRASEÃ‘A =====================
+  // ===================== RECUPERACIÓN DE CONTRASEÑA =====================
 
   Future<void> _solicitarCodigoRecuperacion() async {
     final rawCorreo = _recuperarCorreoCtrl.text;
     final correo = _recuperarCorreoCtrl.text.trim();
     if (rawCorreo.isNotEmpty && correo.isEmpty) {
-      setState(() => _recuperarError = 'El correo no puede contener Ãºnicamente espacios en blanco');
+      setState(() => _recuperarError = 'El correo no puede contener únicamente espacios en blanco');
       return;
     }
     if (correo.isEmpty || !correo.contains('@')) {
-      setState(() => _recuperarError = 'Ingresa un correo electrÃ³nico vÃ¡lido');
+      setState(() => _recuperarError = 'Ingresa un correo electrónico válido');
       return;
     }
     setState(() {
@@ -349,7 +349,7 @@ class _MainAppControllerState extends State<MainAppController> {
       setState(() {
         _recuperarLoading = false;
         _recuperarPaso = 2;
-        _recuperarExito = (res['mensaje'] ?? 'CÃ³digo de seguridad enviado a tu correo').toString();
+        _recuperarExito = (res['mensaje'] ?? 'Código de seguridad enviado a tu correo').toString();
       });
     } catch (e) {
       setState(() {
@@ -368,23 +368,23 @@ class _MainAppControllerState extends State<MainAppController> {
     final confirm = _recuperarConfirmPassCtrl.text;
 
     if (rawCodigo.isNotEmpty && codigo.isEmpty) {
-      setState(() => _recuperarError = 'El cÃ³digo no puede contener Ãºnicamente espacios en blanco');
+      setState(() => _recuperarError = 'El código no puede contener únicamente espacios en blanco');
       return;
     }
     if (codigo.isEmpty || codigo.length < 4 || codigo.length > 10) {
-      setState(() => _recuperarError = 'Ingresa el cÃ³digo o PIN con letras recibido en tu correo');
+      setState(() => _recuperarError = 'Ingresa el código o PIN con letras recibido en tu correo');
       return;
     }
     if (pass.isNotEmpty && pass.trim().isEmpty) {
-      setState(() => _recuperarError = 'La contraseÃ±a no puede contener Ãºnicamente espacios en blanco');
+      setState(() => _recuperarError = 'La contraseña no puede contener únicamente espacios en blanco');
       return;
     }
     if (pass.length < 8) {
-      setState(() => _recuperarError = 'La contraseÃ±a debe contener al menos 8 caracteres');
+      setState(() => _recuperarError = 'La contraseña debe contener al menos 8 caracteres');
       return;
     }
     if (pass != confirm) {
-      setState(() => _recuperarError = 'Las contraseÃ±as ingresadas no coinciden');
+      setState(() => _recuperarError = 'Las contraseñas ingresadas no coinciden');
       return;
     }
 
@@ -403,7 +403,7 @@ class _MainAppControllerState extends State<MainAppController> {
         _authError = null;
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text((res['mensaje'] ?? 'ContraseÃ±a actualizada. Inicia sesiÃ³n con tus nuevas credenciales.').toString()),
+            content: Text((res['mensaje'] ?? 'Contraseña actualizada. Inicia sesión con tus nuevas credenciales.').toString()),
             backgroundColor: const Color(0xFF10B981),
             behavior: SnackBarBehavior.floating,
           ),
@@ -451,10 +451,10 @@ class _MainAppControllerState extends State<MainAppController> {
       } else if (_registroPaso == 2) {
         _regCodigoPostalCtrl.text = '06600';
         _regNumeroExtCtrl.text = '123';
-        _regEstadoCtrl.text = 'Ciudad de MÃ©xico';
-        _regMunicipioCtrl.text = 'CuauhtÃ©moc';
-        _regColonia = 'JuÃ¡rez';
-        _regColoniaCtrl.text = 'JuÃ¡rez';
+        _regEstadoCtrl.text = 'Ciudad de México';
+        _regMunicipioCtrl.text = 'Cuauhtémoc';
+        _regColonia = 'Juárez';
+        _regColoniaCtrl.text = 'Juárez';
         _regCalleCtrl.text = 'Calle Londres';
         _onCodigoPostalChanged('06600');
       } else if (_registroPaso == 3) {
@@ -546,31 +546,31 @@ class _MainAppControllerState extends State<MainAppController> {
     'Campeche',
     'Chiapas',
     'Chihuahua',
-    'Ciudad de MÃ©xico',
+    'Ciudad de México',
     'Coahuila',
     'Colima',
     'Durango',
-    'Estado de MÃ©xico',
+    'Estado de México',
     'Guanajuato',
     'Guerrero',
     'Hidalgo',
     'Jalisco',
-    'MichoacÃ¡n',
+    'Michoacán',
     'Morelos',
     'Nayarit',
-    'Nuevo LeÃ³n',
+    'Nuevo León',
     'Oaxaca',
     'Puebla',
-    'QuerÃ©taro',
+    'Querétaro',
     'Quintana Roo',
-    'San Luis PotosÃ­',
+    'San Luis Potosí',
     'Sinaloa',
     'Sonora',
     'Tabasco',
     'Tamaulipas',
     'Tlaxcala',
     'Veracruz',
-    'YucatÃ¡n',
+    'Yucatán',
     'Zacatecas',
   ];
 
@@ -578,21 +578,21 @@ class _MainAppControllerState extends State<MainAppController> {
     final t = raw
         .trim()
         .toLowerCase()
-        .replaceAll('Ã¡', 'a')
-        .replaceAll('Ã©', 'e')
-        .replaceAll('Ã­', 'i')
-        .replaceAll('Ã³', 'o')
-        .replaceAll('Ãº', 'u');
-    if (t == 'cdmx' || t == 'distrito federal') return 'Ciudad de MÃ©xico';
-    if (t == 'edomex' || t == 'mexico') return 'Estado de MÃ©xico';
+        .replaceAll('á', 'a')
+        .replaceAll('é', 'e')
+        .replaceAll('í', 'i')
+        .replaceAll('ó', 'o')
+        .replaceAll('ú', 'u');
+    if (t == 'cdmx' || t == 'distrito federal') return 'Ciudad de México';
+    if (t == 'edomex' || t == 'mexico') return 'Estado de México';
     for (final e in _estadosMexico) {
       final en = e
           .toLowerCase()
-          .replaceAll('Ã¡', 'a')
-          .replaceAll('Ã©', 'e')
-          .replaceAll('Ã­', 'i')
-          .replaceAll('Ã³', 'o')
-          .replaceAll('Ãº', 'u');
+          .replaceAll('á', 'a')
+          .replaceAll('é', 'e')
+          .replaceAll('í', 'i')
+          .replaceAll('ó', 'o')
+          .replaceAll('ú', 'u');
       if (en == t) return e;
     }
     return raw.trim();
@@ -615,7 +615,7 @@ class _MainAppControllerState extends State<MainAppController> {
           }
         }
 
-        // BasÃ¡ndose en el municipio agregado, buscar todas las colonias que le pertenecen
+        // Basándose en el municipio agregado, buscar todas las colonias que le pertenecen
         List<String> coloniasMunicipio = [];
         if (mun.isNotEmpty) {
           coloniasMunicipio = await HasaniApiService.getColoniasPorMunicipio(mun);
@@ -699,7 +699,7 @@ class _MainAppControllerState extends State<MainAppController> {
       'G': '17', 'H': '18', 'I': '19', 'J': '21', 'K': '22', 'L': '23',
       'M': '24', 'N': '25', 'O': '26', 'P': '27', 'Q': '28', 'R': '29',
       'S': '32', 'T': '33', 'U': '34', 'V': '35', 'W': '36', 'X': '37',
-      'Y': '38', 'Z': '39', 'Ã‘': '40'
+      'Y': '38', 'Z': '39', 'Ñ': '40'
     };
 
     String s = '0';
@@ -754,8 +754,8 @@ class _MainAppControllerState extends State<MainAppController> {
       if (rfcCalculado.isNotEmpty) {
         setState(() {
           _regRfcCtrl.text = rfcCalculado;
-          _fieldErrors.remove('RFC * (MayÃºsculas)');
-          _fieldErrors.remove('RFC * (MayÃºsculas - Calculado automÃ¡ticamente desde CURP)');
+          _fieldErrors.remove('RFC * (Mayúsculas)');
+          _fieldErrors.remove('RFC * (Mayúsculas - Calculado automáticamente desde CURP)');
         });
       }
     }
@@ -815,7 +815,7 @@ class _MainAppControllerState extends State<MainAppController> {
     final password = _regPasswordCtrl.text;
     final confirm = _regConfirmPasswordCtrl.text;
 
-    final letrasRegex = RegExp(r'^[A-Za-zÃÃ‰ÃÃ“ÃšÃ¡Ã©Ã­Ã³ÃºÃ‘Ã±\s]+$');
+    final letrasRegex = RegExp(r'^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$');
     if (nombre.length < 2 || !letrasRegex.hasMatch(nombre)) {
       setState(() {
         _registerError = 'El nombre debe tener al menos 2 letras (solo letras y espacios)';
@@ -853,14 +853,14 @@ class _MainAppControllerState extends State<MainAppController> {
       }
       if (edad < 18) {
         setState(() {
-          _registerError = 'Debes ser mayor de 18 aÃ±os para abrir una cuenta';
+          _registerError = 'Debes ser mayor de 18 años para abrir una cuenta';
           _registerLoading = false;
         });
         return;
       }
     } catch (_) {
       setState(() {
-        _registerError = 'Fecha de nacimiento invÃ¡lida (formato YYYY-MM-DD)';
+        _registerError = 'Fecha de nacimiento inválida (formato YYYY-MM-DD)';
         _registerLoading = false;
       });
       return;
@@ -887,7 +887,7 @@ class _MainAppControllerState extends State<MainAppController> {
       });
       return;
     }
-    final rfcRegex = RegExp(r'^[A-ZÃ‘&]{3,4}\d{6}[A-V1-9][A-Z1-9][0-9A]$');
+    final rfcRegex = RegExp(r'^[A-ZÑ&]{3,4}\d{6}[A-V1-9][A-Z1-9][0-9A]$');
     if (!rfcRegex.hasMatch(rfc)) {
       setState(() {
         _registerError = 'El RFC debe contener 12 o 13 caracteres con formato oficial';
@@ -898,14 +898,14 @@ class _MainAppControllerState extends State<MainAppController> {
     final emailRegex = RegExp(r'^[A-Za-z0-9+_.-]+@(.+)$');
     if (correo.isEmpty || !emailRegex.hasMatch(correo)) {
       setState(() {
-        _registerError = 'Ingresa un correo electrÃ³nico vÃ¡lido';
+        _registerError = 'Ingresa un correo electrónico válido';
         _registerLoading = false;
       });
       return;
     }
     if (telMovil.isNotEmpty && !RegExp(r'^\d{10}$').hasMatch(telMovil)) {
       setState(() {
-        _registerError = 'El telÃ©fono mÃ³vil debe contener exactamente 10 dÃ­gitos';
+        _registerError = 'El teléfono móvil debe contener exactamente 10 dígitos';
         _registerLoading = false;
       });
       return;
@@ -919,14 +919,14 @@ class _MainAppControllerState extends State<MainAppController> {
     }
     if (!RegExp(r'^\d{5}$').hasMatch(cp)) {
       setState(() {
-        _registerError = 'El cÃ³digo postal debe contener exactamente 5 dÃ­gitos numÃ©ricos';
+        _registerError = 'El código postal debe contener exactamente 5 dígitos numéricos';
         _registerLoading = false;
       });
       return;
     }
     if (ocupacion.isEmpty || empresa.isEmpty) {
       setState(() {
-        _registerError = 'La ocupaciÃ³n y empresa son obligatorias';
+        _registerError = 'La ocupación y empresa son obligatorias';
         _registerLoading = false;
       });
       return;
@@ -941,14 +941,14 @@ class _MainAppControllerState extends State<MainAppController> {
     }
     if (password.length < 8) {
       setState(() {
-        _registerError = 'La contraseÃ±a debe contener al menos 8 caracteres con mayÃºscula, minÃºscula, nÃºmero y sÃ­mbolo';
+        _registerError = 'La contraseña debe contener al menos 8 caracteres con mayúscula, minúscula, número y símbolo';
         _registerLoading = false;
       });
       return;
     }
     if (password != confirm) {
       setState(() {
-        _registerError = 'Las contraseÃ±as no coinciden';
+        _registerError = 'Las contraseñas no coinciden';
         _registerLoading = false;
       });
       return;
@@ -961,7 +961,7 @@ class _MainAppControllerState extends State<MainAppController> {
       'apellidoMaterno': apeMaterno,
       'fechaNacimiento': fechaNac,
       'sexo': sexo,
-      'nacionalidad': 'Mexicana',
+      'nacionalidad': 'MEXICANA',
       'estadoCivil': estadoCivil,
       'curp': curp,
       'rfc': rfc,
@@ -974,13 +974,13 @@ class _MainAppControllerState extends State<MainAppController> {
         'municipio': municipio,
         'estado': estado,
         'codigoPostal': cp,
-        'pais': 'MÃ©xico',
+        'pais': 'México',
       },
       'ocupacion': ocupacion,
       'empresa': empresa,
       'ingresoMensual': ingreso,
       'password': password,
-      'saldoInicial': 1000.00,
+      'saldoInicial': 0.00,
     };
 
     try {
@@ -993,7 +993,7 @@ class _MainAppControllerState extends State<MainAppController> {
         _isRegistering = false;
         _emailController.text = correo;
         _passwordController.text = password;
-        _registerSuccess = 'Â¡Cuenta creada exitosamente! Tu cuenta bancaria es $numCtaCreada. Ahora puedes iniciar sesiÃ³n.';
+        _registerSuccess = '¡Cuenta creada exitosamente! Tu cuenta bancaria es $numCtaCreada. Ahora puedes iniciar sesión.';
         _authError = null;
       });
     } catch (e) {
@@ -1073,8 +1073,8 @@ class _MainAppControllerState extends State<MainAppController> {
         desc.contains('virgin') ||
         desc.contains('recarga')) {
       return (
-        tipo: 'TelefonÃ­a mÃ³vil',
-        label: 'NÃºmero celular (10 dÃ­gitos)',
+        tipo: 'Telefonía móvil',
+        label: 'Número celular (10 dígitos)',
         hint: 'Ej. 5512345678',
         min: 10,
         max: 10,
@@ -1083,8 +1083,8 @@ class _MainAppControllerState extends State<MainAppController> {
     }
     if (desc.contains('telmex')) {
       return (
-        tipo: 'TelefonÃ­a / Internet Telmex',
-        label: 'NÃºmero Telmex (10 dÃ­gitos)',
+        tipo: 'Telefonía / Internet Telmex',
+        label: 'Número Telmex (10 dígitos)',
         hint: 'Ej. 5512345678',
         min: 10,
         max: 10,
@@ -1093,8 +1093,8 @@ class _MainAppControllerState extends State<MainAppController> {
     }
     if (desc.contains('cfe')) {
       return (
-        tipo: 'EnergÃ­a elÃ©ctrica CFE',
-        label: 'NÃºmero de servicio CFE / RPU (12 a 30 dÃ­gitos)',
+        tipo: 'Energía eléctrica CFE',
+        label: 'Número de servicio CFE / RPU (12 a 30 dígitos)',
         hint: 'Ej. 123456789012',
         min: 12,
         max: 30,
@@ -1104,7 +1104,7 @@ class _MainAppControllerState extends State<MainAppController> {
     if (desc.contains('izzi') || desc.contains('totalplay')) {
       return (
         tipo: 'Internet / TV de paga',
-        label: 'NÃºmero de contrato o cuenta (8 a 16 dÃ­gitos)',
+        label: 'Número de contrato o cuenta (8 a 16 dígitos)',
         hint: 'Ej. 1234567890',
         min: 8,
         max: 16,
@@ -1113,7 +1113,7 @@ class _MainAppControllerState extends State<MainAppController> {
     }
     if (cat == 'ENTRETENIMIENTO' || cat == 'METODO_PAGO') {
       return (
-        tipo: cat == 'METODO_PAGO' ? 'MÃ©todo de pago' : 'Entretenimiento',
+        tipo: cat == 'METODO_PAGO' ? 'Método de pago' : 'Entretenimiento',
         label: 'Referencia o identificador (6 a 20 caracteres)',
         hint: 'Ej. 5512345678',
         min: 6,
@@ -1131,7 +1131,7 @@ class _MainAppControllerState extends State<MainAppController> {
     );
   }
 
-  // ===================== DIÃLOGO DE COMPRA =====================
+  // ===================== DIÁLOGO DE COMPRA =====================
 
   void _abrirModalCompra(ProductModel producto) {
     final planes = CatalogoPlanes.obtenerPlanesParaProducto(producto);
@@ -1226,7 +1226,7 @@ class _MainAppControllerState extends State<MainAppController> {
                                     border: Border.all(color: const Color(0xFF22C55E).withOpacity(0.5)),
                                   ),
                                   child: const Text(
-                                    'DÃ‰BITO ACTIVA',
+                                    'DÉBITO ACTIVA',
                                     style: TextStyle(color: Color(0xFF4ADE80), fontSize: 9, fontWeight: FontWeight.bold),
                                   ),
                                 ),
@@ -1246,7 +1246,7 @@ class _MainAppControllerState extends State<MainAppController> {
                                     ),
                                     const SizedBox(height: 4),
                                     Text(
-                                      'â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ ${_session != null && _session!.numCuenta.length >= 4 ? _session!.numCuenta.substring(_session!.numCuenta.length - 4) : "5798"}',
+                                      '•••• •••• •••• ${_session != null && _session!.numCuenta.length >= 4 ? _session!.numCuenta.substring(_session!.numCuenta.length - 4) : "5798"}',
                                       style: const TextStyle(color: Color(0xFFCBD5E1), fontSize: 12, fontFamily: 'monospace', letterSpacing: 1),
                                     ),
                                   ],
@@ -1416,11 +1416,11 @@ class _MainAppControllerState extends State<MainAppController> {
                           String? err;
                           if (val.trim().isNotEmpty) {
                             if (v == null || v <= 0) {
-                              err = 'Ingresa un monto vÃ¡lido mayor a 0';
+                              err = 'Ingresa un monto válido mayor a 0';
                             } else if (producto.montoMinimo != null && v < producto.montoMinimo!) {
-                              err = 'El monto mÃ­nimo es ${_currencyFormat.format(producto.montoMinimo)}';
+                              err = 'El monto mínimo es ${_currencyFormat.format(producto.montoMinimo)}';
                             } else if (producto.montoMaximo != null && v > producto.montoMaximo!) {
-                              err = 'El monto mÃ¡ximo es ${_currencyFormat.format(producto.montoMaximo)}';
+                              err = 'El monto máximo es ${_currencyFormat.format(producto.montoMaximo)}';
                             }
                           }
                           setModalState(() => montoError = err);
@@ -1440,7 +1440,7 @@ class _MainAppControllerState extends State<MainAppController> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                '${refRule.label} Â· ${refRule.tipo}',
+                                '${refRule.label} · ${refRule.tipo}',
                                 style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF334155)),
                               ),
                               const SizedBox(height: 4),
@@ -1458,8 +1458,8 @@ class _MainAppControllerState extends State<MainAppController> {
                                   String? err;
                                   if (t.isNotEmpty && (t.length < refRule.min || t.length > refRule.max)) {
                                     err = refRule.min == refRule.max
-                                        ? '${refRule.tipo}: ingresa exactamente ${refRule.min} ${refRule.digitsOnly ? "dÃ­gitos" : "caracteres"} (${t.length}/${refRule.min})'
-                                        : '${refRule.tipo}: ingresa entre ${refRule.min} y ${refRule.max} ${refRule.digitsOnly ? "dÃ­gitos" : "caracteres"} (${t.length}/${refRule.min})';
+                                        ? '${refRule.tipo}: ingresa exactamente ${refRule.min} ${refRule.digitsOnly ? "dígitos" : "caracteres"} (${t.length}/${refRule.min})'
+                                        : '${refRule.tipo}: ingresa entre ${refRule.min} y ${refRule.max} ${refRule.digitsOnly ? "dígitos" : "caracteres"} (${t.length}/${refRule.min})';
                                   }
                                   setModalState(() => refError = err);
                                 },
@@ -1475,7 +1475,7 @@ class _MainAppControllerState extends State<MainAppController> {
                       ),
                       const SizedBox(height: 12),
                       // Campo PIN de Seguridad (oculto)
-                      const Text('PIN de seguridad (4 dÃ­gitos)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF334155))),
+                      const Text('PIN de seguridad (4 dígitos)', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF334155))),
                       const SizedBox(height: 4),
                       TextField(
                         controller: pinCtrl,
@@ -1487,12 +1487,12 @@ class _MainAppControllerState extends State<MainAppController> {
                           final t = val.trim();
                           setModalState(() {
                             pinError = (t.isNotEmpty && !RegExp(r'^\d{4}$').hasMatch(t))
-                                ? 'Ingresa tu PIN de 4 dÃ­gitos (${t.length}/4)'
+                                ? 'Ingresa tu PIN de 4 dígitos (${t.length}/4)'
                                 : null;
                           });
                         },
                         decoration: InputDecoration(
-                          hintText: 'PIN de 4 dÃ­gitos enviado a tu correo',
+                          hintText: 'PIN de 4 dígitos enviado a tu correo',
                           counterText: '',
                           errorText: pinError,
                           suffixIcon: IconButton(
@@ -1508,7 +1508,7 @@ class _MainAppControllerState extends State<MainAppController> {
                       ),
                       const SizedBox(height: 4),
                       const Text(
-                        'Para autorizar el pago, ingresa el PIN de 4 dÃ­gitos enviado a tu correo.',
+                        'Para autorizar el pago, ingresa el PIN de 4 dígitos enviado a tu correo.',
                         style: TextStyle(fontSize: 11, color: Color(0xFF64748B)),
                       ),
                       if (localError != null) ...[
@@ -1541,20 +1541,20 @@ class _MainAppControllerState extends State<MainAppController> {
                                 : () async {
                                     final montoTxt = montoCtrl.text.trim();
                                     if (!RegExp(r'^\d{1,10}(\.\d{1,2})?$').hasMatch(montoTxt)) {
-                                      setModalState(() => localError = 'Ingresa un monto vÃ¡lido (mÃ¡ximo 2 decimales)');
+                                      setModalState(() => localError = 'Ingresa un monto válido (máximo 2 decimales)');
                                       return;
                                     }
                                     final monto = double.tryParse(montoTxt);
                                     if (monto == null || monto <= 0) {
-                                      setModalState(() => localError = 'Ingresa un monto vÃ¡lido mayor a cero');
+                                      setModalState(() => localError = 'Ingresa un monto válido mayor a cero');
                                       return;
                                     }
                                     if (producto.montoMinimo != null && monto < producto.montoMinimo!) {
-                                      setModalState(() => localError = 'El monto mÃ­nimo es ${_currencyFormat.format(producto.montoMinimo)}');
+                                      setModalState(() => localError = 'El monto mínimo es ${_currencyFormat.format(producto.montoMinimo)}');
                                       return;
                                     }
                                     if (producto.montoMaximo != null && monto > producto.montoMaximo!) {
-                                      setModalState(() => localError = 'El monto mÃ¡ximo es ${_currencyFormat.format(producto.montoMaximo)}');
+                                      setModalState(() => localError = 'El monto máximo es ${_currencyFormat.format(producto.montoMaximo)}');
                                       return;
                                     }
                                     if (_session != null && monto > _session!.saldo) {
@@ -1568,17 +1568,17 @@ class _MainAppControllerState extends State<MainAppController> {
                                         : RegExp('^[0-9A-Za-z\\-]{${refRule.min},${refRule.max}}\$');
                                     if (!refRegex.hasMatch(refTxt)) {
                                       setModalState(() => localError = refRule.min == refRule.max
-                                          ? '${refRule.tipo}: ingresa exactamente ${refRule.min} ${refRule.digitsOnly ? "dÃ­gitos numÃ©ricos" : "caracteres"}'
-                                          : '${refRule.tipo}: ingresa entre ${refRule.min} y ${refRule.max} ${refRule.digitsOnly ? "dÃ­gitos numÃ©ricos" : "caracteres alfanumÃ©ricos"}');
+                                          ? '${refRule.tipo}: ingresa exactamente ${refRule.min} ${refRule.digitsOnly ? "dígitos numéricos" : "caracteres"}'
+                                          : '${refRule.tipo}: ingresa entre ${refRule.min} y ${refRule.max} ${refRule.digitsOnly ? "dígitos numéricos" : "caracteres alfanuméricos"}');
                                       return;
                                     }
                                     final pinTxt = pinCtrl.text.trim();
                                     if (!RegExp(r'^\d{4}$').hasMatch(pinTxt)) {
-                                      setModalState(() => localError = 'Ingresa tu PIN de seguridad de 4 dÃ­gitos numÃ©ricos');
+                                      setModalState(() => localError = 'Ingresa tu PIN de seguridad de 4 dígitos numéricos');
                                       return;
                                     }
                                     if (_session == null || _session!.numCuenta.trim().isEmpty || _session!.clienteId <= 0) {
-                                      setModalState(() => localError = 'Tu sesiÃ³n no tiene una cuenta bancaria vÃ¡lida asociada.');
+                                      setModalState(() => localError = 'Tu sesión no tiene una cuenta bancaria válida asociada.');
                                       return;
                                     }
 
@@ -1629,7 +1629,7 @@ class _MainAppControllerState extends State<MainAppController> {
                                       });
                                     }
                                   },
-                            child: Text(isSubmitting ? 'Procesando pagoâ€¦' : 'Pagar Ahora'),
+                            child: Text(isSubmitting ? 'Procesando pago…' : 'Pagar Ahora'),
                           ),
                         ],
                       ),
@@ -1644,7 +1644,7 @@ class _MainAppControllerState extends State<MainAppController> {
     );
   }
 
-  // ===================== DEPÃ“SITO Y TARJETA MERCADO PAGO =====================
+  // ===================== DEPÓSITO Y TARJETA MERCADO PAGO =====================
 
   void _copiarAlPortapapeles(String texto, String mensaje) {
     Clipboard.setData(ClipboardData(text: texto));
@@ -1676,19 +1676,19 @@ class _MainAppControllerState extends State<MainAppController> {
   }) {
     final signo = esAbono ? '+' : '-';
     final texto = '''
-â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
   HASANI PAY - COMPROBANTE OFICIAL
-â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”â”
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 Estado: APROBADO / EXITOSO
 Folio: $folio
-OperaciÃ³n: $tipoOperacion
+Operación: $tipoOperacion
 Concepto: $concepto
 Referencia: $ref
 Monto: $signo${_currencyFormat.format(monto)} MXN
 Titular: Valeria Guadalupe Calvillo Mendoza
-Tarjeta: â€¢â€¢â€¢â€¢ 5798 (DÃ©bito Digital)
+Tarjeta: •••• 5798 (Débito Digital)
 Fecha: $fecha
-â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+────────────────────────────────
 Comprobante digital verificado por Hasani Pay & SPEI.
 ''';
 
@@ -1701,7 +1701,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             SizedBox(width: 8),
             Expanded(
               child: Text(
-                'Â¡Comprobante oficial copiado al portapapeles listo para compartir por WhatsApp o correo!',
+                '¡Comprobante oficial copiado al portapapeles listo para compartir por WhatsApp o correo!',
                 style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13),
               ),
             ),
@@ -1729,7 +1729,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
         _session!.token,
         ctaDestino,
         monto: monto,
-        concepto: 'DepÃ³sito SPEI - Abono Diario Hasani',
+        concepto: 'Depósito SPEI - Abono Diario Hasani',
       );
 
       final nuevoSaldo = resp.saldoPosterior ?? (_session!.saldo + monto);
@@ -1747,10 +1747,10 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             nombreTitular: _session!.nombreTitular,
           );
         } else {
-          _adminExito = 'Â¡Se han acreditado ${_currencyFormat.format(monto)} a la cuenta $ctaDestino ${nombreDestino != null ? "($nombreDestino)" : ""}!';
+          _adminExito = '¡Se han acreditado ${_currencyFormat.format(monto)} a la cuenta $ctaDestino ${nombreDestino != null ? "($nombreDestino)" : ""}!';
         }
         _procesandoDeposito = false;
-        _depositoExito = 'Â¡Se han depositado ${_currencyFormat.format(monto)} a la cuenta $ctaDestino!';
+        _depositoExito = '¡Se han depositado ${_currencyFormat.format(monto)} a la cuenta $ctaDestino!';
       });
 
       _cargarHistorial();
@@ -1761,7 +1761,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
         final ultimos4 = ctaDestino.length >= 4 ? ctaDestino.substring(ctaDestino.length - 4) : '5798';
         _mostrarComprobanteDialog(
           resp,
-          productoNombre: 'DepÃ³sito SPEI - ${nombreDestino ?? (esMiCuenta ? _session!.nombreTitular : "Cuenta $ctaDestino")}',
+          productoNombre: 'Depósito SPEI - ${nombreDestino ?? (esMiCuenta ? _session!.nombreTitular : "Cuenta $ctaDestino")}',
           monto: monto,
           ref: resp.telefonoReferencia ?? 'SPEI-$ultimos4',
           esAbono: true,
@@ -1772,7 +1772,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error al procesar depÃ³sito: ${e.toString().replaceAll('Exception:', '').trim()}'),
+            content: Text('Error al procesar depósito: ${e.toString().replaceAll('Exception:', '').trim()}'),
             backgroundColor: const Color(0xFFEF4444),
           ),
         );
@@ -1803,57 +1803,57 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
     if (carrier == 'TELCEL') {
       if (desc.contains('4 H') || (monto - 25.0).abs() < 0.1) {
-        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el nÃºmero $numero ha sido exitosa.\n\n'
-            'Tu Paquete Internet por Tiempo 4 Horas estÃ¡ activo a partir de este momento.\n'
-            'Vigencia: 4 Horas continuas de navegaciÃ³n ilimitada.\n'
-            'Folio de autorizaciÃ³n: $folio\n'
-            'Medio de pago: Tarjeta Hasani Pay DÃ©bito\n\n'
+        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el número $numero ha sido exitosa.\n\n'
+            'Tu Paquete Internet por Tiempo 4 Horas está activo a partir de este momento.\n'
+            'Vigencia: 4 Horas continuas de navegación ilimitada.\n'
+            'Folio de autorización: $folio\n'
+            'Medio de pago: Tarjeta Hasani Pay Débito\n\n'
             'Consulta saldo marcando al *133# o desde la App Mi Telcel. Gracias por recargar con Telcel.';
       } else if (desc.contains('2 H') || (monto - 15.0).abs() < 0.1) {
-        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el nÃºmero $numero ha sido exitosa.\n\n'
-            'Tu Paquete Internet por Tiempo 2 Horas estÃ¡ activo.\n'
+        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el número $numero ha sido exitosa.\n\n'
+            'Tu Paquete Internet por Tiempo 2 Horas está activo.\n'
             'Vigencia: 2 Horas continuas.\n'
-            'Folio de autorizaciÃ³n: $folio\n\n'
+            'Folio de autorización: $folio\n\n'
             'Consulta saldo al *133# o Mi Telcel.';
       } else if (desc.contains('50') || (monto - 50.0).abs() < 0.1) {
-        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el nÃºmero $numero fue exitosa.\n\n'
-            'Paquete Amigo Sin LÃ­mite 50 ACTIVO con 500 MB + WhatsApp, Facebook y X ilimitados + Minutos y SMS sin costo.\n'
-            'Vigencia: 7 DÃ­as.\n'
-            'Folio de autorizaciÃ³n: $folio\n\n'
+        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el número $numero fue exitosa.\n\n'
+            'Paquete Amigo Sin Límite 50 ACTIVO con 500 MB + WhatsApp, Facebook y X ilimitados + Minutos y SMS sin costo.\n'
+            'Vigencia: 7 Días.\n'
+            'Folio de autorización: $folio\n\n'
             'Consulta saldo al *133# o Mi Telcel.';
       } else if (desc.contains('100') || (monto - 100.0).abs() < 0.1) {
-        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el nÃºmero $numero fue exitosa.\n\n'
-            'Paquete Amigo Sin LÃ­mite 100 ACTIVO con 1.5 GB + Redes Sociales y llamadas ilimitadas.\n'
-            'Vigencia: 15 DÃ­as.\n'
-            'Folio de autorizaciÃ³n: $folio\n\n'
+        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el número $numero fue exitosa.\n\n'
+            'Paquete Amigo Sin Límite 100 ACTIVO con 1.5 GB + Redes Sociales y llamadas ilimitadas.\n'
+            'Vigencia: 15 Días.\n'
+            'Folio de autorización: $folio\n\n'
             'Consulta saldo al *133# o Mi Telcel.';
       } else if (desc.contains('200') || (monto - 200.0).abs() < 0.1) {
-        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el nÃºmero $numero fue exitosa.\n\n'
-            'Paquete Amigo Sin LÃ­mite 200 ACTIVO con 3 GB + Redes Sociales y llamadas ilimitadas.\n'
-            'Vigencia: 30 DÃ­as.\n'
-            'Folio de autorizaciÃ³n: $folio\n\n'
+        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el número $numero fue exitosa.\n\n'
+            'Paquete Amigo Sin Límite 200 ACTIVO con 3 GB + Redes Sociales y llamadas ilimitadas.\n'
+            'Vigencia: 30 Días.\n'
+            'Folio de autorización: $folio\n\n'
             'Consulta saldo al *133# o Mi Telcel.';
       } else {
-        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el nÃºmero $numero ha sido exitosa y abonada a tu Saldo Amigo.\n\n'
-            'Folio de autorizaciÃ³n: $folio\n'
+        return 'TELCEL te informa: Tu recarga de $montoStr MXN para el número $numero ha sido exitosa y abonada a tu Saldo Amigo.\n\n'
+            'Folio de autorización: $folio\n'
             'Pagado con: Tarjeta Hasani Pay\n\n'
             'Consulta tu saldo marcando al *133# o desde Mi Telcel.';
       }
     } else if (carrier == 'AT&T') {
-      return 'AT&T te informa: Tu recarga de $montoStr MXN para el nÃºmero $numero se aplicÃ³ con Ã©xito.\n\n'
-          'Beneficios activos de navegaciÃ³n, redes sociales y llamadas sin lÃ­mite.\n'
-          'Folio de autorizaciÃ³n: $folio\n\n'
+      return 'AT&T te informa: Tu recarga de $montoStr MXN para el número $numero se aplicó con éxito.\n\n'
+          'Beneficios activos de navegación, redes sociales y llamadas sin límite.\n'
+          'Folio de autorización: $folio\n\n'
           'Consulta tu saldo marcando al *611 o desde la app Mi AT&T.';
     } else if (carrier == 'MOVISTAR') {
-      return 'Movistar te informa: Recarga de $montoStr MXN para el nÃºmero $numero exitosa.\n\n'
+      return 'Movistar te informa: Recarga de $montoStr MXN para el número $numero exitosa.\n\n'
           'Disfruta de tus beneficios de datos, redes sociales y llamadas ilimitadas.\n'
-          'Folio de autorizaciÃ³n: $folio\n\n'
+          'Folio de autorización: $folio\n\n'
           'Consulta saldo marcando al *SALDO (*72536) o en Movistar MX.';
     } else {
-      return 'Hasani Pay Notificaciones: Tu pago de $montoStr MXN para el servicio $producto con referencia $numero fue autorizado con Ã©xito.\n\n'
-          'Folio de operaciÃ³n: $folio\n'
-          'Tarjeta Digital: Hasani Pay DÃ©bito\n'
-          'Conserva este mensaje para cualquier aclaraciÃ³n.';
+      return 'Hasani Pay Notificaciones: Tu pago de $montoStr MXN para el servicio $producto con referencia $numero fue autorizado con éxito.\n\n'
+          'Folio de operación: $folio\n'
+          'Tarjeta Digital: Hasani Pay Débito\n'
+          'Conserva este mensaje para cualquier aclaración.';
     }
   }
 
@@ -1910,7 +1910,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
                         Text(
-                          '$carrier (500) â€¢ ahora',
+                          '$carrier (500) • ahora',
                           style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
                         ),
                         Text(
@@ -1977,7 +1977,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'SMS de $carrier transmitido exitosamente al $numeroTelefono vÃ­a Chip Celular.',
+                    'SMS de $carrier transmitido exitosamente al $numeroTelefono vía Chip Celular.',
                     style: const TextStyle(fontWeight: FontWeight.bold),
                   ),
                 ),
@@ -1989,7 +1989,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
         );
       }
     } catch (e) {
-      debugPrint('No se pudo enviar SMS nativo vÃ­a MethodChannel: $e');
+      debugPrint('No se pudo enviar SMS nativo vía MethodChannel: $e');
     }
   }
 
@@ -2098,7 +2098,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              'Mensaje de texto oficial â€¢ LÃ­nea: +52 $numeroTelefono',
+                              'Mensaje de texto oficial • Línea: +52 $numeroTelefono',
                               style: const TextStyle(color: Color(0xFF64748B), fontSize: 11),
                             ),
                           ],
@@ -2111,7 +2111,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                     ],
                   ),
                   const Divider(height: 24),
-                  // PÃ­ldora de Fecha
+                  // Píldora de Fecha
                   Center(
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
@@ -2120,7 +2120,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                         borderRadius: BorderRadius.circular(12),
                       ),
                       child: Text(
-                        'Hoy, $hora â€¢ Mensaje SMS entrante',
+                        'Hoy, $hora • Mensaje SMS entrante',
                         style: const TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
                       ),
                     ),
@@ -2160,19 +2160,19 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                         const Icon(Icons.done_all, size: 14, color: Color(0xFF2563EB)),
                         const SizedBox(width: 4),
                         Text(
-                          'Entregado a la red celular de +52 $numeroTelefono â€¢ $hora',
+                          'Entregado a la red celular de +52 $numeroTelefono • $hora',
                           style: const TextStyle(fontSize: 10, color: Color(0xFF94A3B8)),
                         ),
                       ],
                     ),
                   ),
                   const SizedBox(height: 20),
-                  // BotÃ³n Copiar SMS
+                  // Botón Copiar SMS
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
                       onPressed: () {
-                        _copiarAlPortapapeles(textoSms, 'Â¡Mensaje SMS copiado al portapapeles!');
+                        _copiarAlPortapapeles(textoSms, '¡Mensaje SMS copiado al portapapeles!');
                       },
                       icon: const Icon(Icons.copy, size: 16),
                       label: const Text('Copiar Texto del SMS'),
@@ -2185,7 +2185,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                     ),
                   ),
                   const SizedBox(height: 8),
-                  // BotÃ³n Compartir
+                  // Botón Compartir
                   SizedBox(
                     width: double.infinity,
                     child: OutlinedButton.icon(
@@ -2221,8 +2221,8 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
   String _maskCuenta(String? cuenta) {
     final c = (cuenta ?? '').trim();
-    if (c.isEmpty) return 'â€”';
-    return c.length >= 4 ? 'â€¢â€¢â€¢â€¢ ${c.substring(c.length - 4)}' : c;
+    if (c.isEmpty) return '—';
+    return c.length >= 4 ? '•••• ${c.substring(c.length - 4)}' : c;
   }
 
   void _mostrarComprobanteDialog(
@@ -2235,7 +2235,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
     final montoFinal = monto ?? resp.precio ?? (esAbono ? 3000.0 : 0.0);
     final refFinal = ref ?? resp.telefonoReferencia ?? 'SPEI-5798';
     final folioFinal = resp.folioAutorizacion ?? 'AUT-${DateTime.now().millisecondsSinceEpoch.toString().substring(5)}';
-    final conceptoFinal = productoNombre ?? resp.mensajeRespuesta ?? (esAbono ? 'DepÃ³sito SPEI Abono Diario' : 'Servicio Digital');
+    final conceptoFinal = productoNombre ?? resp.mensajeRespuesta ?? (esAbono ? 'Depósito SPEI Abono Diario' : 'Servicio Digital');
     final fechaFinal = resp.fecha != null ? DateFormat('dd/MM/yyyy HH:mm:ss').format(resp.fecha!) : DateFormat('dd/MM/yyyy HH:mm:ss').format(DateTime.now());
     final saldoFinal = resp.saldoPosterior ?? _session?.saldo ?? 0.0;
     final titular = _session?.nombreTitular ?? 'Valeria Guadalupe Calvillo Mendoza';
@@ -2258,7 +2258,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             monto: montoFinal,
             folio: folioFinal,
           );
-          // Transmitir SMS real automÃ¡ticamente si el dispositivo cuenta con Chip/SIM
+          // Transmitir SMS real automáticamente si el dispositivo cuenta con Chip/SIM
           _enviarSmsNativoDispositivo(
             numeroTelefono: refFinal,
             productoNombre: conceptoFinal,
@@ -2283,7 +2283,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                 mainAxisSize: MainAxisSize.min,
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // Ãcono de estado (Ã©xito / rechazo -1 / pendiente)
+                  // Ícono de estado (éxito / rechazo -1 / pendiente)
                   Center(
                     child: Container(
                       width: 60,
@@ -2333,10 +2333,10 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       esRechazada
                           ? (resp.ticket?.titulo ?? 'COMPROBANTE DE PAGO RECHAZADO')
                           : esPendiente
-                              ? 'Pago en Proceso de ConciliaciÃ³n'
+                              ? 'Pago en Proceso de Conciliación'
                               : esAbono
-                                  ? 'Â¡DepÃ³sito Acreditado!'
-                                  : 'Â¡Pago Realizado con Ã‰xito!',
+                                  ? '¡Depósito Acreditado!'
+                                  : '¡Pago Realizado con Éxito!',
                       style: TextStyle(
                         fontSize: 20,
                         fontWeight: FontWeight.w800,
@@ -2350,12 +2350,12 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                     child: Text(
                       esRechazada
                           ? (resp.ticket?.leyenda ??
-                              'OperaciÃ³n rechazada por GestoPago (CÃ³digo ${resp.codigoRespuesta ?? -1}). No se aplicÃ³ ningÃºn cargo a tu cuenta.')
+                              'Operación rechazada por GestoPago (Código ${resp.codigoRespuesta ?? -1}). No se aplicó ningún cargo a tu cuenta.')
                           : esPendiente
-                              ? 'No repitas la operaciÃ³n; revisa tu historial mÃ¡s tarde.'
+                              ? 'No repitas la operación; revisa tu historial más tarde.'
                               : esAbono
                                   ? 'Transferencia SPEI recibida en tu cuenta Hasani'
-                                  : 'OperaciÃ³n autorizada y aplicada en tu tarjeta digital',
+                                  : 'Operación autorizada y aplicada en tu tarjeta digital',
                       style: const TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                       textAlign: TextAlign.center,
                     ),
@@ -2389,20 +2389,20 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                     child: Column(
                       children: [
                         _buildReceiptRow('Folio de Control', '#$folioFinal', isBold: true),
-                        _buildReceiptRow('Tipo', esAbono ? 'DepÃ³sito / Abono SPEI' : 'Pago de Servicio'),
+                        _buildReceiptRow('Tipo', esAbono ? 'Depósito / Abono SPEI' : 'Pago de Servicio'),
                         _buildReceiptRow('Concepto', conceptoFinal),
-                        _buildReceiptRow('Referencia / TelÃ©fono', refFinal),
-                        if (resp.ticket?.upc != null) _buildReceiptRow('CÃ³digo UPC', resp.ticket!.upc!),
+                        _buildReceiptRow('Referencia / Teléfono', refFinal),
+                        if (resp.ticket?.upc != null) _buildReceiptRow('Código UPC', resp.ticket!.upc!),
                         if (resp.ticket?.numeroAutorizacion != null)
-                          _buildReceiptRow('No. AutorizaciÃ³n', resp.ticket!.numeroAutorizacion!),
+                          _buildReceiptRow('No. Autorización', resp.ticket!.numeroAutorizacion!),
                         if (resp.ticket?.idTransaccionProveedor != null)
-                          _buildReceiptRow('ID TransacciÃ³n Proveedor', resp.ticket!.idTransaccionProveedor!),
+                          _buildReceiptRow('ID Transacción Proveedor', resp.ticket!.idTransaccionProveedor!),
                         if (!esAbono)
-                          _buildReceiptRow('CÃ³digo GestoPago', '${resp.codigoRespuesta ?? (esRechazada ? -1 : 0)}'),
+                          _buildReceiptRow('Código GestoPago', '${resp.codigoRespuesta ?? (esRechazada ? -1 : 0)}'),
                         _buildReceiptRow('Titular', titular),
                         _buildReceiptRow('Cuenta Bancaria', _maskCuenta(resp.numeroCuenta ?? _session?.numCuenta)),
                         _buildReceiptRow('Fecha y Hora', fechaFinal),
-                        _buildReceiptRow('ComisiÃ³n', r'$0.00 MXN', isHighlight: true),
+                        _buildReceiptRow('Comisión', r'$0.00 MXN', isHighlight: true),
                         const SizedBox(height: 6),
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -2427,10 +2427,10 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                               ),
                               child: Text(
                                 esRechazada
-                                    ? 'âœ• RECHAZADA'
+                                    ? '✕ RECHAZADA'
                                     : esPendiente
-                                        ? 'â³ EN CONCILIACIÃ“N'
-                                        : 'âœ“ APROBADO',
+                                        ? '⏳ EN CONCILIACIÓN'
+                                        : '✓ APROBADO',
                                 style: TextStyle(
                                   color: esRechazada
                                       ? const Color(0xFF991B1B)
@@ -2462,7 +2462,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                         Icon(Icons.verified_user_outlined, size: 14, color: Color(0xFF64748B)),
                         SizedBox(width: 6),
                         Text(
-                          'Sello Digital Bancario Hasani Pay Â· Verificado vÃ­a SPEI',
+                          'Sello Digital Bancario Hasani Pay · Verificado vía SPEI',
                           style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w500),
                         ),
                       ],
@@ -2470,7 +2470,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                   ),
                   if (!esAbono && !esRechazada && !esPendiente) ...[
                     const SizedBox(height: 12),
-                    // Tarjeta SMS Simulado para el nÃºmero
+                    // Tarjeta SMS Simulado para el número
                     InkWell(
                       onTap: () {
                         _mostrarMensajeSmsSimulado(
@@ -2508,7 +2508,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                   Row(
                                     children: [
                                       const Text(
-                                        'SMS Recibido en tu LÃ­nea',
+                                        'SMS Recibido en tu Línea',
                                         style: TextStyle(fontWeight: FontWeight.bold, fontSize: 13, color: Color(0xFF15803D)),
                                       ),
                                       const SizedBox(width: 6),
@@ -2525,7 +2525,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                   ),
                                   const SizedBox(height: 2),
                                   Text(
-                                    'Mensaje de texto oficial entregado al nÃºmero $refFinal',
+                                    'Mensaje de texto oficial entregado al número $refFinal',
                                     style: const TextStyle(fontSize: 11, color: Color(0xFF166534)),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
@@ -2567,7 +2567,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   const Text(
-                                    'Transmitir SMS vÃ­a Chip/SIM (Mensajes de Texto)',
+                                    'Transmitir SMS vía Chip/SIM (Mensajes de Texto)',
                                     style: TextStyle(fontWeight: FontWeight.bold, fontSize: 12, color: Color(0xFF15803D)),
                                   ),
                                   Text(
@@ -2584,7 +2584,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                     ),
                   ],
                   const SizedBox(height: 18),
-                  // Botones de AcciÃ³n: Compartir y Aceptar
+                  // Botones de Acción: Compartir y Aceptar
                   Row(
                     children: [
                       Expanded(
@@ -2592,7 +2592,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                           onPressed: () {
                             _compartirComprobante(
                               folio: folioFinal,
-                              tipoOperacion: esAbono ? 'DepÃ³sito SPEI' : 'Pago de Servicio',
+                              tipoOperacion: esAbono ? 'Depósito SPEI' : 'Pago de Servicio',
                               concepto: conceptoFinal,
                               ref: refFinal,
                               monto: montoFinal,
@@ -2727,7 +2727,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                           ),
                         ),
                         SizedBox(width: isMobile ? 8 : 16),
-                        _buildNavBtn('CatÃ¡logo', 0),
+                        _buildNavBtn('Catálogo', 0),
                         const SizedBox(width: 4),
                         _buildNavBtn('Historial', 1),
                         if (_session!.rol == 'ADMIN') ...[
@@ -2823,21 +2823,21 @@ Comprobante digital verificado por Hasani Pay & SPEI.
     }
   }
 
-  // ===================== TARJETA DIGITAL FINTECH & PESTAÃ‘A INICIO =====================
+  // ===================== TARJETA DIGITAL FINTECH & PESTAÑA INICIO =====================
 
   Widget _buildTarjetaDigitalMercadoPago() {
     final titular = _session?.nombreTitular ?? 'Valeria Guadalupe Calvillo Mendoza';
     final rawCuenta = _session?.numCuenta ?? '0075875798';
     final ultimos4 = rawCuenta.length >= 4 ? rawCuenta.substring(rawCuenta.length - 4) : '5798';
     final numeroTarjetaVisible = '4152 3140 ${rawCuenta.padLeft(8, "0").substring(0, 4)} $ultimos4';
-    final numeroTarjetaOculto = '4152 â€¢â€¢â€¢â€¢ â€¢â€¢â€¢â€¢ $ultimos4';
+    final numeroTarjetaOculto = '4152 •••• •••• $ultimos4';
 
     return Container(
       margin: const EdgeInsets.only(bottom: 24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Banner de NotificaciÃ³n de DepÃ³sito
+          // Banner de Notificación de Depósito
           if (_depositoExito != null) ...[
             Container(
               margin: const EdgeInsets.only(bottom: 12),
@@ -2933,7 +2933,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                 borderRadius: BorderRadius.circular(4),
                               ),
                               child: const Text(
-                                'DÃ‰BITO DIGITAL',
+                                'DÉBITO DIGITAL',
                                 style: TextStyle(color: Color(0xFFFDE68A), fontSize: 9, fontWeight: FontWeight.w800),
                               ),
                             ),
@@ -2992,7 +2992,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       ],
                     ),
 
-                    // NÃºmero de Tarjeta (FittedBox para responsividad sin desbordamiento)
+                    // Número de Tarjeta (FittedBox para responsividad sin desbordamiento)
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -3029,10 +3029,10 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                             IconButton(
                               icon: const Icon(Icons.copy_outlined, color: Colors.white70, size: 17),
                               visualDensity: VisualDensity.compact,
-                              tooltip: 'Copiar nÃºmero de tarjeta',
+                              tooltip: 'Copiar número de tarjeta',
                               onPressed: () => _copiarAlPortapapeles(
                                 numeroTarjetaVisible.replaceAll(' ', ''),
-                                'Â¡NÃºmero de tarjeta digital copiado al portapapeles!',
+                                '¡Número de tarjeta digital copiado al portapapeles!',
                               ),
                             ),
                           ],
@@ -3085,7 +3085,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                             ],
                           ),
                         ),
-                        // CVV DinÃ¡mico
+                        // CVV Dinámico
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: Column(
@@ -3096,7 +3096,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                 style: TextStyle(color: Color(0xFF94A3B8), fontSize: 9, letterSpacing: 0.8),
                               ),
                               Text(
-                                _ocultarDatosTarjeta ? 'â€¢â€¢â€¢' : '734',
+                                _ocultarDatosTarjeta ? '•••' : '734',
                                 style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.bold, fontFamily: 'monospace'),
                               ),
                             ],
@@ -3137,7 +3137,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
           const SizedBox(height: 16),
 
-          // PANEL DE SALDO, CLABE Y DEPÃ“SITO DIARIO AUTOMÃTICO (+$3,000 MXN)
+          // PANEL DE SALDO, CLABE Y DEPÓSITO DIARIO AUTOMÁTICO (+$3,000 MXN)
           Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 460),
@@ -3177,7 +3177,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                             ),
                             const SizedBox(height: 2),
                             Text(
-                              _ocultarSaldo ? '\$ â€¢â€¢â€¢â€¢â€¢â€¢ MXN' : _currencyFormat.format(_session?.saldo ?? 0),
+                              _ocultarSaldo ? '\$ •••••• MXN' : _currencyFormat.format(_session?.saldo ?? 0),
                               style: const TextStyle(
                                 fontSize: 26,
                                 fontWeight: FontWeight.w900,
@@ -3193,7 +3193,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                           children: [
                             const Text('CLABE SPEI', style: TextStyle(color: Color(0xFF64748B), fontSize: 10)),
                             InkWell(
-                              onTap: () => _copiarAlPortapapeles('012180007587579801', 'Â¡CLABE interbancaria copiada!'),
+                              onTap: () => _copiarAlPortapapeles('012180007587579801', '¡CLABE interbancaria copiada!'),
                               child: Row(
                                 children: const [
                                   Text(
@@ -3212,7 +3212,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
                     const Divider(height: 24),
 
-                    // CONTROL DE DEPÃ“SITO: SOLO EL ADMIN PUEDE DEPOSITAR
+                    // CONTROL DE DEPÓSITO: SOLO EL ADMIN PUEDE DEPOSITAR
                     if (_session?.rol == 'ADMIN') ...[
                       ElevatedButton.icon(
                         onPressed: _procesandoDeposito ? null : () => _realizarDepositoDiario(monto: 3000.0),
@@ -3220,7 +3220,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                             ? const SizedBox(width: 18, height: 18, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
                             : const Icon(Icons.bolt, color: Color(0xFFFDE047), size: 22),
                         label: Text(
-                          _procesandoDeposito ? 'Acreditando depÃ³sito SPEIâ€¦' : 'Depositar Saldo (+\$3,000 MXN)',
+                          _procesandoDeposito ? 'Acreditando depósito SPEI…' : 'Depositar Saldo (+\$3,000 MXN)',
                           style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
                         ),
                         style: ElevatedButton.styleFrom(
@@ -3238,7 +3238,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                           Icon(Icons.admin_panel_settings, size: 14, color: Color(0xFF16A34A)),
                           SizedBox(width: 4),
                           Text(
-                            'FunciÃ³n exclusiva de Administrador Â· Abono diario SPEI directo',
+                            'Función exclusiva de Administrador · Abono diario SPEI directo',
                             style: TextStyle(fontSize: 10, color: Color(0xFF64748B), fontWeight: FontWeight.w600),
                           ),
                         ],
@@ -3257,7 +3257,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                             SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Tarjeta activa y protegida. Solo el Administrador puede realizar depÃ³sitos o recargas a esta cuenta.',
+                                'Tarjeta activa y protegida. Solo el Administrador puede realizar depósitos o recargas a esta cuenta.',
                                 style: TextStyle(fontSize: 11, color: Color(0xFF334155), fontWeight: FontWeight.w500),
                               ),
                             ),
@@ -3276,7 +3276,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
   }
 
 
-  // ===================== REELS DE RECARGAS Y SELECCIÃ“N DE COMPAÃ‘ÃA =====================
+  // ===================== REELS DE RECARGAS Y SELECCIÓN DE COMPAÑÍA =====================
 
   ProductModel _resolverProductoParaCompania(String companiaId) {
     final cid = companiaId.toUpperCase();
@@ -3288,7 +3288,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             idProducto: 101,
             codigo: 'PROD-101',
             descripcion: 'Recarga Tiempo Aire Telcel',
-            categoria: 'TELEFONÃA',
+            categoria: 'TELEFONÍA',
             montoMinimo: 10.0,
             montoMaximo: 500.0,
           );
@@ -3297,7 +3297,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             idProducto: 102,
             codigo: 'PROD-ATT',
             descripcion: 'Recarga Tiempo Aire AT&T',
-            categoria: 'TELEFONÃA',
+            categoria: 'TELEFONÍA',
             montoMinimo: 10.0,
             montoMaximo: 500.0,
           );
@@ -3306,7 +3306,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             idProducto: 103,
             codigo: 'PROD-MOVISTAR',
             descripcion: 'Recarga Tiempo Aire Movistar',
-            categoria: 'TELEFONÃA',
+            categoria: 'TELEFONÍA',
             montoMinimo: 10.0,
             montoMaximo: 500.0,
           );
@@ -3315,7 +3315,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             idProducto: 109,
             codigo: 'PROD-BAIT',
             descripcion: 'Recarga Saldo e Internet Bait',
-            categoria: 'TELEFONÃA',
+            categoria: 'TELEFONÍA',
             montoMinimo: 10.0,
             montoMaximo: 500.0,
           );
@@ -3324,7 +3324,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             idProducto: 110,
             codigo: 'PROD-UNEFON',
             descripcion: 'Recarga Tiempo Aire Unefon',
-            categoria: 'TELEFONÃA',
+            categoria: 'TELEFONÍA',
             montoMinimo: 10.0,
             montoMaximo: 500.0,
           );
@@ -3332,8 +3332,8 @@ Comprobante digital verificado por Hasani Pay & SPEI.
           return ProductModel(
             idProducto: 111,
             codigo: 'PROD-VIRGIN',
-            descripcion: 'Recarga Virgin Mobile MÃ©xico',
-            categoria: 'TELEFONÃA',
+            descripcion: 'Recarga Virgin Mobile México',
+            categoria: 'TELEFONÍA',
             montoMinimo: 10.0,
             montoMaximo: 500.0,
           );
@@ -3348,7 +3348,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       {
         'id': 'TELCEL',
         'nombre': 'Telcel',
-        'tag': 'Sin LÃ­mite',
+        'tag': 'Sin Límite',
         'sub': 'Paquetes y Saldo',
         'color': const Color(0xFF002F6C),
         'gradient': [const Color(0xFF002F6C), const Color(0xFF0056B3)],
@@ -3357,7 +3357,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       {
         'id': 'ATT',
         'nombre': 'AT&T',
-        'tag': 'AT&T MÃ¡s',
+        'tag': 'AT&T Más',
         'sub': 'Tiempo Aire y GB',
         'color': const Color(0xFF00A8E0),
         'gradient': [const Color(0xFF0072CE), const Color(0xFF00A8E0)],
@@ -3375,7 +3375,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       {
         'id': 'BAIT',
         'nombre': 'Bait',
-        'tag': 'Red AltÃ¡n',
+        'tag': 'Red Altán',
         'sub': 'Internet Ilimitado',
         'color': const Color(0xFF7C3AED),
         'gradient': [const Color(0xFF5B21B6), const Color(0xFF8B5CF6)],
@@ -3385,7 +3385,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
         'id': 'UNEFON',
         'nombre': 'Unefon',
         'tag': 'Ilimitado',
-        'sub': 'Por DÃ­a o Mes',
+        'sub': 'Por Día o Mes',
         'color': const Color(0xFFD97706),
         'gradient': [const Color(0xFFB45309), const Color(0xFFF59E0B)],
         'icon': Icons.wb_sunny_outlined,
@@ -3394,7 +3394,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
         'id': 'VIRGIN',
         'nombre': 'Virgin',
         'tag': 'Rock & Data',
-        'sub': 'MÃºsica Ilimitada',
+        'sub': 'Música Ilimitada',
         'color': const Color(0xFFE11D48),
         'gradient': [const Color(0xFF9F1239), const Color(0xFFF43F5E)],
         'icon': Icons.music_note,
@@ -3433,11 +3433,11 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: const [
                       Text(
-                        'Recargas TelefÃ³nicas RÃ¡pidas (Reels)',
+                        'Recargas Telefónicas Rápidas (Reels)',
                         style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold, color: Color(0xFF0F172A)),
                       ),
                       Text(
-                        'Toca tu compaÃ±Ã­a para recargar saldo o paquetes al instante',
+                        'Toca tu compañía para recargar saldo o paquetes al instante',
                         style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                       ),
                     ],
@@ -3652,9 +3652,9 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       ),
                       const SizedBox(height: 16),
 
-                      // Selector de CompaÃ±Ã­as
+                      // Selector de Compañías
                       const Text(
-                        'Elige tu compaÃ±Ã­a telefÃ³nica:',
+                        'Elige tu compañía telefónica:',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
                       ),
                       const SizedBox(height: 8),
@@ -3707,9 +3707,9 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       ),
                       const SizedBox(height: 16),
 
-                      // NÃºmero Celular
+                      // Número Celular
                       const Text(
-                        'NÃºmero celular a recargar (10 dÃ­gitos)',
+                        'Número celular a recargar (10 dígitos)',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
                       ),
                       const SizedBox(height: 6),
@@ -3728,9 +3728,9 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       ),
                       const SizedBox(height: 16),
 
-                      // Montos RÃ¡pidos
+                      // Montos Rápidos
                       const Text(
-                        'Montos rÃ¡pidos comunes:',
+                        'Montos rápidos comunes:',
                         style: TextStyle(fontSize: 12, fontWeight: FontWeight.bold, color: Color(0xFF334155)),
                       ),
                       const SizedBox(height: 6),
@@ -3765,7 +3765,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       ),
                       const SizedBox(height: 16),
 
-                      // Paquetes destacados de la compaÃ±Ã­a
+                      // Paquetes destacados de la compañía
                       if (planesActuales.isNotEmpty) ...[
                         Row(
                           children: [
@@ -3870,10 +3870,10 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                             Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('MÃ‰TODO DE PAGO', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 9, letterSpacing: 0.5)),
+                                const Text('MÉTODO DE PAGO', style: TextStyle(color: Color(0xFF94A3B8), fontSize: 9, letterSpacing: 0.5)),
                                 const SizedBox(height: 2),
                                 Text(
-                                  'Tarjeta Hasani â€¢â€¢â€¢â€¢ ' + (_session != null && _session!.numCuenta.length >= 4 ? _session!.numCuenta.substring(_session!.numCuenta.length - 4) : '5798'),
+                                  'Tarjeta Hasani •••• ' + (_session != null && _session!.numCuenta.length >= 4 ? _session!.numCuenta.substring(_session!.numCuenta.length - 4) : '5798'),
                                   style: const TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.bold),
                                 ),
                               ],
@@ -3902,7 +3902,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                             child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                                const Text('PIN (4 dÃ­gitos)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF334155))),
+                                const Text('PIN (4 dígitos)', style: TextStyle(fontWeight: FontWeight.bold, fontSize: 11, color: Color(0xFF334155))),
                                 const SizedBox(height: 4),
                                 TextField(
                                   controller: pinCtrl,
@@ -3973,7 +3973,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       ],
                       const SizedBox(height: 20),
 
-                      // Botones de acciÃ³n
+                      // Botones de acción
                       Row(
                         mainAxisAlignment: MainAxisAlignment.end,
                         children: [
@@ -4001,29 +4001,29 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                 : () async {
                                     final montoTxt = montoCtrl.text.trim();
                                     if (!RegExp(r'^\d{1,10}(\.\d{1,2})?$').hasMatch(montoTxt)) {
-                                      setModalState(() => localError = 'Ingresa un monto vÃ¡lido (mÃ¡ximo 2 decimales)');
+                                      setModalState(() => localError = 'Ingresa un monto válido (máximo 2 decimales)');
                                       return;
                                     }
                                     final monto = double.tryParse(montoTxt);
                                     if (monto == null || monto <= 0) {
-                                      setModalState(() => localError = 'Ingresa un monto vÃ¡lido mayor a cero');
+                                      setModalState(() => localError = 'Ingresa un monto válido mayor a cero');
                                       return;
                                     }
                                     if (prodActual.montoMinimo != null && monto < prodActual.montoMinimo!) {
-                                      setModalState(() => localError = 'El monto mÃ­nimo es ${_currencyFormat.format(prodActual.montoMinimo)}');
+                                      setModalState(() => localError = 'El monto mínimo es ${_currencyFormat.format(prodActual.montoMinimo)}');
                                       return;
                                     }
                                     if (prodActual.montoMaximo != null && monto > prodActual.montoMaximo!) {
-                                      setModalState(() => localError = 'El monto mÃ¡ximo es ${_currencyFormat.format(prodActual.montoMaximo)}');
+                                      setModalState(() => localError = 'El monto máximo es ${_currencyFormat.format(prodActual.montoMaximo)}');
                                       return;
                                     }
                                     final tel = telCtrl.text.trim();
                                     if (!RegExp(r'^\d{10}$').hasMatch(tel)) {
-                                      setModalState(() => localError = 'Ingresa un nÃºmero celular vÃ¡lido de 10 dÃ­gitos numÃ©ricos');
+                                      setModalState(() => localError = 'Ingresa un número celular válido de 10 dígitos numéricos');
                                       return;
                                     }
                                     if (!RegExp(r'^\d{4}$').hasMatch(pinCtrl.text.trim())) {
-                                      setModalState(() => localError = 'Ingresa tu PIN de seguridad de 4 dÃ­gitos numÃ©ricos');
+                                      setModalState(() => localError = 'Ingresa tu PIN de seguridad de 4 dígitos numéricos');
                                       return;
                                     }
                                     if (_session != null && monto > _session!.saldo) {
@@ -4031,7 +4031,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                       return;
                                     }
                                     if (_session == null || _session!.numCuenta.trim().isEmpty || _session!.clienteId <= 0) {
-                                      setModalState(() => localError = 'Tu sesiÃ³n no tiene una cuenta bancaria vÃ¡lida asociada.');
+                                      setModalState(() => localError = 'Tu sesión no tiene una cuenta bancaria válida asociada.');
                                       return;
                                     }
 
@@ -4097,7 +4097,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
     );
   }
 
-  // ===================== PESTAÃ‘A CATÃLOGO =====================
+  // ===================== PESTAÑA CATÁLOGO =====================
 
   Widget _buildCatalogoTab() {
     final prodsFiltrados = _productos.where((p) {
@@ -4112,10 +4112,10 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Tarjeta Digital estilo Mercado Pago & Acciones RÃ¡pidas
+          // Tarjeta Digital estilo Mercado Pago & Acciones Rápidas
           _buildTarjetaDigitalMercadoPago(),
 
-          // Reels de Recargas MÃ³viles y SelecciÃ³n de CompaÃ±Ã­a
+          // Reels de Recargas Móviles y Selección de Compañía
           _buildReelsRecargasCompanias(),
 
           Row(
@@ -4126,12 +4126,12 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: const [
                     Text(
-                      'CatÃ¡logo GestoPago',
+                      'Catálogo GestoPago',
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                     ),
                     SizedBox(height: 2),
                     Text(
-                      'Servicios, recargas telefÃ³nicas y entretenimiento con cargo directo',
+                      'Servicios, recargas telefónicas y entretenimiento con cargo directo',
                       style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                     ),
                   ],
@@ -4139,7 +4139,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               ),
               IconButton(
                 icon: const Icon(Icons.refresh, color: Color(0xFF64748B)),
-                tooltip: 'Actualizar catÃ¡logo',
+                tooltip: 'Actualizar catálogo',
                 onPressed: _cargarCatalogo,
               ),
             ],
@@ -4153,7 +4153,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                 final label = cat == 'Todas'
                     ? 'Todos'
                     : cat == 'TELEFONIA'
-                        ? 'TelefonÃ­a y Recargas'
+                        ? 'Telefonía y Recargas'
                         : cat == 'SERVICIOS'
                             ? 'Pago de Servicios'
                             : 'Entretenimiento';
@@ -4315,7 +4315,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                 borderRadius: BorderRadius.circular(999),
               ),
               child: Text(
-                '${ProductModel.sanitizar(p.categoria)} Â· ${p.codigo}',
+                '${ProductModel.sanitizar(p.categoria)} · ${p.codigo}',
                 style: const TextStyle(fontSize: 10, fontWeight: FontWeight.w700, color: Color(0xFF3A2FD0)),
               ),
             ),
@@ -4343,11 +4343,11 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             const Spacer(),
             if (p.montoMinimo != null && p.montoMaximo != null)
               Text(
-                'Rango: ${_currencyFormat.format(p.montoMinimo)} â€“ ${_currencyFormat.format(p.montoMaximo)}',
+                'Rango: ${_currencyFormat.format(p.montoMinimo)} – ${_currencyFormat.format(p.montoMaximo)}',
                 style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
               ),
             Text(
-              'ComisiÃ³n: ${_currencyFormat.format(p.comision ?? 0)}',
+              'Comisión: ${_currencyFormat.format(p.comision ?? 0)}',
               style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
             ),
             const SizedBox(height: 10),
@@ -4431,7 +4431,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       final sep = desc.indexOf(' - ');
       final extracted = (sep > 0 ? desc.substring(0, sep) : desc).trim();
       if (extracted.isNotEmpty) {
-        label = extracted.length > 18 ? '${extracted.substring(0, 18)}â€¦' : extracted;
+        label = extracted.length > 18 ? '${extracted.substring(0, 18)}…' : extracted;
         const palette = [
           Color(0xFF1D4ED8),
           Color(0xFF0F766E),
@@ -4458,7 +4458,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
     );
   }
 
-  // ===================== PESTAÃ‘A HISTORIAL =====================
+  // ===================== PESTAÑA HISTORIAL =====================
 
   Widget _buildHistorialTab() {
     return Column(
@@ -4476,7 +4476,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                     style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                   ),
                   Text(
-                    'Toca cualquier operaciÃ³n para abrir y compartir su comprobante digital',
+                    'Toca cualquier operación para abrir y compartir su comprobante digital',
                     style: TextStyle(fontSize: 12, color: Color(0xFF64748B)),
                   ),
                 ],
@@ -4529,7 +4529,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                           final icon = esRechazada
                               ? Icons.cancel_outlined
                               : (esAbono ? Icons.arrow_downward_rounded : Icons.shopping_bag_outlined);
-                          final titulo = t.productoDescripcion ?? t.mensajeRespuesta ?? (esAbono ? 'DepÃ³sito SPEI Abono Diario' : 'Pago de Servicio');
+                          final titulo = t.productoDescripcion ?? t.mensajeRespuesta ?? (esAbono ? 'Depósito SPEI Abono Diario' : 'Pago de Servicio');
                           final refStr = t.telefonoReferencia ?? (esAbono ? 'SPEI-5798' : 'N/A');
                           final fechaStr = t.fecha != null ? DateFormat('dd/MM/yyyy HH:mm').format(t.fecha!) : 'Hoy';
 
@@ -4583,7 +4583,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                 children: [
                                   Expanded(
                                     child: Text(
-                                      'Ref: $refStr Â· $fechaStr',
+                                      'Ref: $refStr · $fechaStr',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                       style: const TextStyle(fontSize: 11, color: Color(0xFF64748B)),
@@ -4626,7 +4626,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
     );
   }
 
-  // ===================== PESTAÃ‘A ADMINISTRACIÃ“N =====================
+  // ===================== PESTAÑA ADMINISTRACIÓN =====================
 
   Widget _buildAdminTab() {
     return SingleChildScrollView(
@@ -4641,11 +4641,11 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: const [
                     Text(
-                      'Panel de AdministraciÃ³n Hasani Pay',
+                      'Panel de Administración Hasani Pay',
                       style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
                     ),
                     Text(
-                      'GestiÃ³n de usuarios, saldos, datos y auditorÃ­a de transacciones',
+                      'Gestión de usuarios, saldos, datos y auditoría de transacciones',
                       style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
                     ),
                   ],
@@ -4720,7 +4720,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               },
             ),
           const SizedBox(height: 24),
-          // SECCIÃ“N USUARIOS
+          // SECCIÓN USUARIOS
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -4767,7 +4767,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                               DataColumn(label: Text('PIN Seguridad', style: TextStyle(fontWeight: FontWeight.bold))),
                               DataColumn(label: Text('Rol', style: TextStyle(fontWeight: FontWeight.bold))),
                               DataColumn(label: Text('Estatus', style: TextStyle(fontWeight: FontWeight.bold))),
-                              DataColumn(label: Text('AcciÃ³n', style: TextStyle(fontWeight: FontWeight.bold))),
+                              DataColumn(label: Text('Acción', style: TextStyle(fontWeight: FontWeight.bold))),
                             ],
                             rows: _adminUsuarios.map((u) {
                               return DataRow(cells: [
@@ -4877,7 +4877,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
           const SizedBox(height: 8),
 
 
-          // SECCIÃ“N TRANSACCIONES GLOBALES
+          // SECCIÓN TRANSACCIONES GLOBALES
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -4963,8 +4963,8 @@ Comprobante digital verificado por Hasani Pay & SPEI.
         title: Text('$accion a ${user.correo}'),
         content: Text(
           nuevoActivo
-              ? 'Â¿Deseas reactivar a este usuario? PodrÃ¡ volver a iniciar sesiÃ³n y realizar operaciones normalmente.'
-              : 'Â¿Deseas dar de baja a este usuario? Se suspenderÃ¡ su acceso, cuentas y no podrÃ¡ realizar pagos ni iniciar sesiÃ³n.',
+              ? '¿Deseas reactivar a este usuario? Podrá volver a iniciar sesión y realizar operaciones normalmente.'
+              : '¿Deseas dar de baja a este usuario? Se suspenderá su acceso, cuentas y no podrá realizar pagos ni iniciar sesión.',
         ),
         actions: [
           TextButton(
@@ -5050,7 +5050,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                               : () async {
                                   final val = double.tryParse(recargaCtrl.text.trim());
                                   if (val == null || val <= 0) {
-                                    setModal(() => err = 'Ingresa un monto vÃ¡lido mayor a 0');
+                                    setModal(() => err = 'Ingresa un monto válido mayor a 0');
                                     return;
                                   }
                                   setModal(() => isSaving = true);
@@ -5068,7 +5068,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                     });
                                   }
                                 },
-                          child: Text(isSaving ? 'Aplicandoâ€¦' : 'Confirmar Recarga'),
+                          child: Text(isSaving ? 'Aplicando…' : 'Confirmar Recarga'),
                         ),
                       ],
                     ),
@@ -5098,9 +5098,9 @@ Comprobante digital verificado por Hasani Pay & SPEI.
     final telCtrl = TextEditingController();
     final calleCtrl = TextEditingController(text: 'Av. Paseo de la Reforma');
     final numExtCtrl = TextEditingController(text: '450');
-    final colCtrl = TextEditingController(text: 'JuÃ¡rez');
-    final munCtrl = TextEditingController(text: 'CuauhtÃ©moc');
-    final edoCtrl = TextEditingController(text: 'Ciudad de MÃ©xico');
+    final colCtrl = TextEditingController(text: 'Juárez');
+    final munCtrl = TextEditingController(text: 'Cuauhtémoc');
+    final edoCtrl = TextEditingController(text: 'Ciudad de México');
     final cpCtrl = TextEditingController(text: '06600');
     final ocupCtrl = TextEditingController(text: 'Ejecutiva Comercial');
     final empCtrl = TextEditingController(text: 'Corporativo Financiero Hasani');
@@ -5129,8 +5129,8 @@ Comprobante digital verificado por Hasani Pay & SPEI.
         calleCtrl.text = 'Insurgentes Sur';
         numExtCtrl.text = '1205';
         colCtrl.text = 'Del Valle';
-        munCtrl.text = 'Benito JuÃ¡rez';
-        edoCtrl.text = 'Ciudad de MÃ©xico';
+        munCtrl.text = 'Benito Juárez';
+        edoCtrl.text = 'Ciudad de México';
         cpCtrl.text = '03100';
         ocupCtrl.text = 'Consultora Financiera';
         empCtrl.text = 'Grupo Asesores S.C.';
@@ -5266,7 +5266,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                       DropdownMenuItem(value: 'CASADO', child: Text('Casado(a)')),
                                       DropdownMenuItem(value: 'DIVORCIADO', child: Text('Divorciado(a)')),
                                       DropdownMenuItem(value: 'VIUDO', child: Text('Viudo(a)')),
-                                      DropdownMenuItem(value: 'UNION_LIBRE', child: Text('UniÃ³n libre')),
+                                      DropdownMenuItem(value: 'UNION_LIBRE', child: Text('Unión libre')),
                                     ],
                                     onChanged: (val) {
                                       if (val != null) setModal(() => estadoCivil = val);
@@ -5279,21 +5279,21 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                             const SizedBox(height: 10),
                             _buildField(label: 'RFC con Homoclave (12 o 13 caracteres) *', controller: rfcCtrl, hintText: 'Ej. MOCS9704128K4', soloMayusculas: true, maxLength: 13),
 
-                            _buildSectionHeader('2. InformaciÃ³n de Contacto'),
+                            _buildSectionHeader('2. Información de Contacto'),
                             _buildGridRow(
-                              _buildField(label: 'Correo ElectrÃ³nico *', controller: correoCtrl, hintText: 'titular@empresa.com', keyboardType: TextInputType.emailAddress, maxLength: 100),
-                              _buildField(label: 'TelÃ©fono MÃ³vil (10 dÃ­gitos) *', controller: telCtrl, hintText: '5512345678', keyboardType: TextInputType.phone, esTelefono: true, maxLength: 10),
+                              _buildField(label: 'Correo Electrónico *', controller: correoCtrl, hintText: 'titular@empresa.com', keyboardType: TextInputType.emailAddress, maxLength: 100),
+                              _buildField(label: 'Teléfono Móvil (10 dígitos) *', controller: telCtrl, hintText: '5512345678', keyboardType: TextInputType.phone, esTelefono: true, maxLength: 10),
                             ),
 
                             _buildSectionHeader('3. Domicilio Particular / Fiscal'),
                             _buildGridRow(
                               _buildField(label: 'Calle *', controller: calleCtrl, hintText: 'Calle o Avenida', maxLength: 100),
-                              _buildField(label: 'NÃºmero Exterior *', controller: numExtCtrl, hintText: 'Ej. 123', maxLength: 20),
+                              _buildField(label: 'Número Exterior *', controller: numExtCtrl, hintText: 'Ej. 123', maxLength: 20),
                             ),
                             const SizedBox(height: 10),
                             _buildGridRow(
                               _buildField(label: 'Colonia *', controller: colCtrl, hintText: 'Colonia', maxLength: 100),
-                              _buildField(label: 'Municipio o AlcaldÃ­a *', controller: munCtrl, hintText: 'Municipio / AlcaldÃ­a', maxLength: 100),
+                              _buildField(label: 'Municipio o Alcaldía *', controller: munCtrl, hintText: 'Municipio / Alcaldía', maxLength: 100),
                             ),
                             const SizedBox(height: 10),
                             _buildGridRow(
@@ -5303,7 +5303,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                   const Text('Estado *', style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF334155))),
                                   const SizedBox(height: 5),
                                   DropdownButtonFormField<String>(
-                                    value: _estadosMexico.contains(edoCtrl.text) ? edoCtrl.text : 'Ciudad de MÃ©xico',
+                                    value: _estadosMexico.contains(edoCtrl.text) ? edoCtrl.text : 'Ciudad de México',
                                     isExpanded: true,
                                     decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 10)),
                                     items: _estadosMexico
@@ -5315,13 +5315,13 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                   ),
                                 ],
                               ),
-                              _buildField(label: 'CÃ³digo Postal (5 dÃ­gitos) *', controller: cpCtrl, hintText: '06600', keyboardType: TextInputType.number, maxLength: 5),
+                              _buildField(label: 'Código Postal (5 dígitos) *', controller: cpCtrl, hintText: '06600', keyboardType: TextInputType.number, maxLength: 5),
                             ),
 
-                            _buildSectionHeader('4. InformaciÃ³n Laboral y Apertura de Cuenta'),
+                            _buildSectionHeader('4. Información Laboral y Apertura de Cuenta'),
                             _buildGridRow(
-                              _buildField(label: 'OcupaciÃ³n *', controller: ocupCtrl, hintText: 'Ej. Analista', maxLength: 100),
-                              _buildField(label: 'Empresa o RazÃ³n Social *', controller: empCtrl, hintText: 'Ej. Grupo Financiero', maxLength: 100),
+                              _buildField(label: 'Ocupación *', controller: ocupCtrl, hintText: 'Ej. Analista', maxLength: 100),
+                              _buildField(label: 'Empresa o Razón Social *', controller: empCtrl, hintText: 'Ej. Grupo Financiero', maxLength: 100),
                             ),
                             const SizedBox(height: 10),
                             _buildGridRow(
@@ -5331,9 +5331,9 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
                             _buildSectionHeader('5. Credenciales de Acceso a la Plataforma'),
                             _buildField(
-                              label: 'ContraseÃ±a Provisional de Acceso *',
+                              label: 'Contraseña Provisional de Acceso *',
                               controller: passwordCtrl,
-                              hintText: '8 a 72 caracteres (mayÃºs, min, nÃºm, sÃ­mb)',
+                              hintText: '8 a 72 caracteres (mayús, min, núm, símb)',
                               maxLength: 72,
                               isPassword: true,
                               showPasswordToggle: true,
@@ -5342,7 +5342,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                             ),
                             const SizedBox(height: 8),
                             const Text(
-                              'El cliente podrÃ¡ ingresar con este correo y contraseÃ±a para recibir su OTP y PIN de seguridad.',
+                              'El cliente podrá ingresar con este correo y contraseña para recibir su OTP y PIN de seguridad.',
                               style: TextStyle(fontSize: 11, color: Color(0xFF64748B), fontStyle: FontStyle.italic),
                             ),
                           ],
@@ -5402,31 +5402,31 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                       edad--;
                                     }
                                     if (edad < 18) {
-                                      setModal(() => localError = 'El cliente debe ser mayor de 18 aÃ±os');
+                                      setModal(() => localError = 'El cliente debe ser mayor de 18 años');
                                       return;
                                     }
                                   } catch (_) {
-                                    setModal(() => localError = 'Fecha de nacimiento invÃ¡lida (formato YYYY-MM-DD)');
+                                    setModal(() => localError = 'Fecha de nacimiento inválida (formato YYYY-MM-DD)');
                                     return;
                                   }
                                   if (!RegExp(r'^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$').hasMatch(curp)) {
                                     setModal(() => localError = 'La CURP debe contener 18 caracteres en formato oficial mexicano');
                                     return;
                                   }
-                                  if (!RegExp(r'^[A-ZÃ‘&]{3,4}\d{6}[A-V1-9][A-Z1-9][0-9A]$').hasMatch(rfc)) {
+                                  if (!RegExp(r'^[A-ZÑ&]{3,4}\d{6}[A-V1-9][A-Z1-9][0-9A]$').hasMatch(rfc)) {
                                     setModal(() => localError = 'El RFC debe contener 12 o 13 caracteres con homoclave');
                                     return;
                                   }
                                   if (!RegExp(r'^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$').hasMatch(cor)) {
-                                    setModal(() => localError = 'Ingrese un correo electrÃ³nico vÃ¡lido');
+                                    setModal(() => localError = 'Ingrese un correo electrónico válido');
                                     return;
                                   }
                                   if (!RegExp(r'^\d{10}$').hasMatch(tel)) {
-                                    setModal(() => localError = 'El telÃ©fono mÃ³vil debe tener exactamente 10 dÃ­gitos');
+                                    setModal(() => localError = 'El teléfono móvil debe tener exactamente 10 dígitos');
                                     return;
                                   }
                                   if (!RegExp(r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&._#-])[A-Za-z\d@$!%*?&._#-]{8,72}$').hasMatch(pass)) {
-                                    setModal(() => localError = 'La contraseÃ±a debe tener 8-72 caracteres con mayÃºscula, minÃºscula, nÃºmero y sÃ­mbolo');
+                                    setModal(() => localError = 'La contraseña debe tener 8-72 caracteres con mayúscula, minúscula, número y símbolo');
                                     return;
                                   }
 
@@ -5456,7 +5456,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                                         'municipio': munCtrl.text.trim(),
                                         'estado': edoCtrl.text.trim(),
                                         'codigoPostal': cpCtrl.text.trim(),
-                                        'pais': 'MÃ©xico',
+                                        'pais': 'México',
                                       },
                                       'ocupacion': ocupCtrl.text.trim(),
                                       'empresa': empCtrl.text.trim(),
@@ -5470,7 +5470,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
                                     Navigator.of(ctx).pop();
                                     setState(() {
-                                      _adminExito = 'Â¡Cliente "$nom $apPat $apMat" registrado exitosamente! Cuenta bancaria $ctaNum asignada con saldo inicial de ${_currencyFormat.format(saldoIn)}.';
+                                      _adminExito = '¡Cliente "$nom $apPat $apMat" registrado exitosamente! Cuenta bancaria $ctaNum asignada con saldo inicial de ${_currencyFormat.format(saldoIn)}.';
                                     });
                                     _cargarAdminData();
                                   } catch (e) {
@@ -5483,7 +5483,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                           icon: isSubmitting
                               ? const SizedBox(width: 16, height: 16, child: CircularProgressIndicator(color: Colors.white, strokeWidth: 2))
                               : const Icon(Icons.check, size: 18),
-                          label: Text(isSubmitting ? 'Registrando en el sistemaâ€¦' : 'Crear y Asignar Cuenta'),
+                          label: Text(isSubmitting ? 'Registrando en el sistema…' : 'Crear y Asignar Cuenta'),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF2563EB),
                             foregroundColor: Colors.white,
@@ -5502,7 +5502,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
     );
   }
 
-  // ===================== FORMULARIO RECUPERAR CONTRASEÃ‘A =====================
+  // ===================== FORMULARIO RECUPERAR CONTRASEÑA =====================
 
   Widget _buildForgotPasswordForm() {
     final isMobile = MediaQuery.of(context).size.width < 480;
@@ -5542,15 +5542,15 @@ Comprobante digital verificado por Hasani Pay & SPEI.
           ),
           const SizedBox(height: 14),
           const Text(
-            'Recuperar ContraseÃ±a',
+            'Recuperar Contraseña',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
           Text(
             _recuperarPaso == 1
-                ? 'Ingresa tu correo registrado y te enviaremos tu cÃ³digo/PIN con letras en un correo separado para restablecer tu contraseÃ±a.'
-                : 'Te enviamos 2 correos por separado a ${_recuperarCorreoCtrl.text.trim()}: uno con tu cÃ³digo de letras y otro con tu PIN. IngrÃ©salo a continuaciÃ³n.',
+                ? 'Ingresa tu correo registrado y te enviaremos tu código/PIN con letras en un correo separado para restablecer tu contraseña.'
+                : 'Te enviamos 2 correos por separado a ${_recuperarCorreoCtrl.text.trim()}: uno con tu código de letras y otro con tu PIN. Ingrésalo a continuación.',
             style: const TextStyle(fontSize: 12, color: Color(0xFF64748B), height: 1.4),
             textAlign: TextAlign.center,
           ),
@@ -5610,7 +5610,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               keyboardType: TextInputType.emailAddress,
               style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF0F172A), fontSize: 14),
               decoration: InputDecoration(
-                labelText: 'Correo electrÃ³nico registrado',
+                labelText: 'Correo electrónico registrado',
                 hintText: 'ejemplo@correo.com',
                 prefixIcon: const Icon(Icons.alternate_email_rounded, size: 20, color: Color(0xFF2563EB)),
                 filled: true,
@@ -5639,13 +5639,13 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                         children: [
                           Icon(Icons.send_rounded, size: 18),
                           SizedBox(width: 8),
-                          Text('Enviar cÃ³digo a mi correo', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
+                          Text('Enviar código a mi correo', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
                         ],
                       ),
               ),
             ),
           ] else ...[
-            // Paso 2: CÃ³digo/PIN con letras + Nueva ContraseÃ±a + Confirmar
+            // Paso 2: Código/PIN con letras + Nueva Contraseña + Confirmar
             TextField(
               controller: _recuperarCodigoCtrl,
               keyboardType: TextInputType.text,
@@ -5654,7 +5654,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w900, letterSpacing: 6, color: Color(0xFF0F172A)),
               decoration: InputDecoration(
-                labelText: 'CÃ³digo / PIN con letras recibido en tu correo',
+                labelText: 'Código / PIN con letras recibido en tu correo',
                 hintText: 'Ej. H7K2P9',
                 counterText: '',
                 prefixIcon: const Icon(Icons.security_rounded, size: 20, color: Color(0xFF2563EB)),
@@ -5672,8 +5672,8 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               obscureText: !_recuperarShowPass,
               style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF0F172A), fontSize: 14),
               decoration: InputDecoration(
-                labelText: 'Nueva contraseÃ±a',
-                hintText: 'MÃ­nimo 8 caracteres',
+                labelText: 'Nueva contraseña',
+                hintText: 'Mínimo 8 caracteres',
                 prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: Color(0xFF2563EB)),
                 suffixIcon: IconButton(
                   icon: Icon(_recuperarShowPass ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
@@ -5693,8 +5693,8 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               obscureText: !_recuperarShowConfirm,
               style: const TextStyle(fontWeight: FontWeight.w600, color: Color(0xFF0F172A), fontSize: 14),
               decoration: InputDecoration(
-                labelText: 'Confirmar nueva contraseÃ±a',
-                hintText: 'Repite la contraseÃ±a',
+                labelText: 'Confirmar nueva contraseña',
+                hintText: 'Repite la contraseña',
                 prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: Color(0xFF2563EB)),
                 suffixIcon: IconButton(
                   icon: Icon(_recuperarShowConfirm ? Icons.visibility_off_outlined : Icons.visibility_outlined, size: 20),
@@ -5745,7 +5745,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               },
               icon: const Icon(Icons.arrow_back_rounded, size: 16, color: Color(0xFF64748B)),
               label: const Text(
-                'Volver a iniciar sesiÃ³n',
+                'Volver a iniciar sesión',
                 style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600, color: Color(0xFF64748B)),
               ),
             ),
@@ -5817,14 +5817,14 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               ),
               const SizedBox(height: 10),
               const Text(
-                'Administra tu cuenta, realiza recargas y paga servicios con validaciÃ³n en tiempo real y comprobantes oficiales.',
+                'Administra tu cuenta, realiza recargas y paga servicios con validación en tiempo real y comprobantes oficiales.',
                 style: TextStyle(color: Color(0xFFCBD5E1), fontSize: 13, height: 1.5),
               ),
               const SizedBox(height: 18),
               ...[
-                'VerificaciÃ³n en dos pasos (2FA) y PIN de seguridad',
-                'CatÃ¡logo GestoPago con respuesta inmediata',
-                'Comprobantes descargables y envÃ­o por correo',
+                'Verificación en dos pasos (2FA) y PIN de seguridad',
+                'Catálogo GestoPago con respuesta inmediata',
+                'Comprobantes descargables y envío por correo',
               ].map(
                 (item) => Container(
                   margin: const EdgeInsets.only(bottom: 8),
@@ -5858,7 +5858,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               border: Border(top: BorderSide(color: Colors.white.withOpacity(0.14))),
             ),
             child: const Text(
-              'SesiÃ³n protegida Â· Cifrado de extremo a extremo',
+              'Sesión protegida · Cifrado de extremo a extremo',
               style: TextStyle(color: Color(0xFF94A3B8), fontSize: 11),
             ),
           ),
@@ -5893,7 +5893,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               ),
               const SizedBox(height: 10),
               const Text(
-                'Iniciar sesiÃ³n',
+                'Iniciar sesión',
                 style: TextStyle(fontSize: 24, fontWeight: FontWeight.w900, color: Color(0xFF0F172A)),
               ),
               const SizedBox(height: 4),
@@ -5905,7 +5905,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
 
 
-          // Campo Correo ElectrÃ³nico
+          // Campo Correo Electrónico
           TextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
@@ -5915,12 +5915,12 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               setState(() {
                 _authError = null;
                 _loginEmailError = (t.isNotEmpty && !RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(t))
-                    ? 'Correo con formato invÃ¡lido'
+                    ? 'Correo con formato inválido'
                     : null;
               });
             },
             decoration: InputDecoration(
-              labelText: 'Correo electrÃ³nico',
+              labelText: 'Correo electrónico',
               hintText: 'ejemplo@correo.com',
               errorText: _loginEmailError,
               prefixIcon: const Icon(Icons.alternate_email_rounded, size: 20, color: Color(0xFF2563EB)),
@@ -5933,7 +5933,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
           ),
           const SizedBox(height: 16),
 
-          // Campo ContraseÃ±a
+          // Campo Contraseña
           TextField(
             controller: _passwordController,
             obscureText: !_mostrarPasswordLogin,
@@ -5942,13 +5942,13 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               setState(() {
                 _authError = null;
                 _loginPasswordError = (val.isNotEmpty && val.length < 8)
-                    ? 'MÃ­nimo 8 caracteres (${val.length}/8)'
+                    ? 'Mínimo 8 caracteres (${val.length}/8)'
                     : null;
               });
             },
             decoration: InputDecoration(
-              labelText: 'ContraseÃ±a de acceso',
-              hintText: 'â€¢â€¢â€¢â€¢â€¢â€¢â€¢â€¢',
+              labelText: 'Contraseña de acceso',
+              hintText: '••••••••',
               errorText: _loginPasswordError,
               prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: Color(0xFF2563EB)),
               suffixIcon: IconButton(
@@ -5985,7 +5985,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
               ),
               child: const Text(
-                'Â¿Olvidaste tu contraseÃ±a?',
+                '¿Olvidaste tu contraseña?',
                 style: TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
@@ -6037,7 +6037,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       SizedBox(width: 6),
                       Expanded(
                         child: Text(
-                          'SesiÃ³n activa detectada en otra plataforma.',
+                          'Sesión activa detectada en otra plataforma.',
                           style: TextStyle(color: Color(0xFF92400E), fontSize: 12, fontWeight: FontWeight.bold),
                         ),
                       ),
@@ -6051,7 +6051,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       foregroundColor: Colors.white,
                       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
                     ),
-                    child: const Text('Cerrar sesiÃ³n previa y entrar'),
+                    child: const Text('Cerrar sesión previa y entrar'),
                   ),
                 ],
               ),
@@ -6060,7 +6060,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
           const SizedBox(height: 22),
 
-          // BotÃ³n Iniciar SesiÃ³n con Gradiente
+          // Botón Iniciar Sesión con Gradiente
           Container(
             height: 48,
             decoration: BoxDecoration(
@@ -6091,7 +6091,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         Text(
-                          'Iniciar SesiÃ³n',
+                          'Iniciar Sesión',
                           style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800, color: Colors.white, letterSpacing: 0.3),
                         ),
                         SizedBox(width: 8),
@@ -6106,13 +6106,13 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               const Text(
-                'Â¿No tienes cuenta? ',
+                '¿No tienes cuenta? ',
                 style: TextStyle(fontSize: 13, color: Color(0xFF64748B)),
               ),
               InkWell(
                 onTap: _abrirFormularioRegistro,
                 child: const Text(
-                  'Registrarse aquÃ­',
+                  'Registrarse aquí',
                   style: TextStyle(
                     fontSize: 13,
                     color: Color(0xFF2563EB),
@@ -6130,7 +6130,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               Icon(Icons.lock_rounded, size: 13, color: Color(0xFF94A3B8)),
               SizedBox(width: 4),
               Text(
-                'ConexiÃ³n segura SSL Â· Cifrado bancario',
+                'Conexión segura SSL · Cifrado bancario',
                 style: TextStyle(fontSize: 11, color: Color(0xFF94A3B8), fontWeight: FontWeight.w500),
               ),
             ],
@@ -6190,34 +6190,34 @@ Comprobante digital verificado por Hasani Pay & SPEI.
     final curp = _regCurpCtrl.text.trim().toUpperCase();
     final rfc = _regRfcCtrl.text.trim().toUpperCase();
 
-    final letrasRegex = RegExp(r'^[A-Za-zÃÃ‰ÃÃ“ÃšÃ¡Ã©Ã­Ã³ÃºÃ‘Ã±\s]+$');
+    final letrasRegex = RegExp(r'^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$');
     if (rawNom.isNotEmpty && nombre.isEmpty) {
-      setState(() => _registerError = 'El nombre no puede contener Ãºnicamente espacios en blanco');
+      setState(() => _registerError = 'El nombre no puede contener únicamente espacios en blanco');
       return false;
     }
     if (nombre.length < 2 || !letrasRegex.hasMatch(nombre)) {
-      setState(() => _registerError = 'El nombre no puede estar vacÃ­o ni contener solo espacios (mÃ­nimo 2 letras)');
+      setState(() => _registerError = 'El nombre no puede estar vacío ni contener solo espacios (mínimo 2 letras)');
       return false;
     }
     final segNombre = _regSegundoNombreCtrl.text.trim();
     if (segNombre.isNotEmpty && (segNombre.length > 50 || !letrasRegex.hasMatch(segNombre))) {
-      setState(() => _registerError = 'El segundo nombre solo puede contener letras (mÃ¡x. 50)');
+      setState(() => _registerError = 'El segundo nombre solo puede contener letras (máx. 50)');
       return false;
     }
     if (rawApePat.isNotEmpty && apePaterno.isEmpty) {
-      setState(() => _registerError = 'El apellido paterno no puede contener Ãºnicamente espacios en blanco');
+      setState(() => _registerError = 'El apellido paterno no puede contener únicamente espacios en blanco');
       return false;
     }
     if (apePaterno.length < 2 || !letrasRegex.hasMatch(apePaterno)) {
-      setState(() => _registerError = 'El apellido paterno no puede estar vacÃ­o ni contener solo espacios (mÃ­nimo 2 letras)');
+      setState(() => _registerError = 'El apellido paterno no puede estar vacío ni contener solo espacios (mínimo 2 letras)');
       return false;
     }
     if (rawApeMat.isNotEmpty && apeMaterno.isEmpty) {
-      setState(() => _registerError = 'El apellido materno no puede contener Ãºnicamente espacios en blanco');
+      setState(() => _registerError = 'El apellido materno no puede contener únicamente espacios en blanco');
       return false;
     }
     if (apeMaterno.length < 2 || !letrasRegex.hasMatch(apeMaterno)) {
-      setState(() => _registerError = 'El apellido materno no puede estar vacÃ­o ni contener solo espacios (mÃ­nimo 2 letras)');
+      setState(() => _registerError = 'El apellido materno no puede estar vacío ni contener solo espacios (mínimo 2 letras)');
       return false;
     }
     if (fechaNac.isEmpty) {
@@ -6232,11 +6232,11 @@ Comprobante digital verificado por Hasani Pay & SPEI.
         edad--;
       }
       if (edad < 18) {
-        setState(() => _registerError = 'Debes ser mayor de 18 aÃ±os para abrir una cuenta bancaria');
+        setState(() => _registerError = 'Debes ser mayor de 18 años para abrir una cuenta bancaria');
         return false;
       }
     } catch (_) {
-      setState(() => _registerError = 'Fecha de nacimiento invÃ¡lida (formato YYYY-MM-DD)');
+      setState(() => _registerError = 'Fecha de nacimiento inválida (formato YYYY-MM-DD)');
       return false;
     }
     if (sexo == null || sexo.trim().isEmpty) {
@@ -6252,7 +6252,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       setState(() => _registerError = 'La CURP no puede contener solo espacios y debe tener 18 caracteres en formato oficial');
       return false;
     }
-    final rfcRegex = RegExp(r'^[A-ZÃ‘&]{3,4}\d{6}[A-V1-9][A-Z1-9][0-9A]$');
+    final rfcRegex = RegExp(r'^[A-ZÑ&]{3,4}\d{6}[A-V1-9][A-Z1-9][0-9A]$');
     if (rfc.isEmpty || !rfcRegex.hasMatch(rfc)) {
       setState(() => _registerError = 'El RFC no puede contener solo espacios y debe tener 12 o 13 caracteres con homoclave');
       return false;
@@ -6276,31 +6276,31 @@ Comprobante digital verificado por Hasani Pay & SPEI.
     final numExt = _regNumeroExtCtrl.text.trim();
 
     if ((rawCp.isNotEmpty && cp.isEmpty) || cp.isEmpty) {
-      setState(() => _registerError = 'El cÃ³digo postal no puede estar vacÃ­o ni contener solo espacios');
+      setState(() => _registerError = 'El código postal no puede estar vacío ni contener solo espacios');
       return false;
     }
     if (!RegExp(r'^\d{5}$').hasMatch(cp)) {
-      setState(() => _registerError = 'El cÃ³digo postal debe contener exactamente 5 dÃ­gitos numÃ©ricos');
+      setState(() => _registerError = 'El código postal debe contener exactamente 5 dígitos numéricos');
       return false;
     }
     if ((rawEdo.isNotEmpty && estado.isEmpty) || estado.isEmpty) {
-      setState(() => _registerError = 'El estado no puede estar vacÃ­o ni contener solo espacios');
+      setState(() => _registerError = 'El estado no puede estar vacío ni contener solo espacios');
       return false;
     }
     if ((rawMun.isNotEmpty && municipio.isEmpty) || municipio.isEmpty) {
-      setState(() => _registerError = 'El municipio o alcaldÃ­a no puede estar vacÃ­o ni contener solo espacios');
+      setState(() => _registerError = 'El municipio o alcaldía no puede estar vacío ni contener solo espacios');
       return false;
     }
     if ((rawCol.isNotEmpty && colonia.isEmpty) || colonia.isEmpty) {
-      setState(() => _registerError = 'La colonia no puede estar vacÃ­a ni contener solo espacios');
+      setState(() => _registerError = 'La colonia no puede estar vacía ni contener solo espacios');
       return false;
     }
     if ((rawCalle.isNotEmpty && calle.isEmpty) || calle.isEmpty) {
-      setState(() => _registerError = 'La calle no puede estar vacÃ­a ni contener solo espacios');
+      setState(() => _registerError = 'La calle no puede estar vacía ni contener solo espacios');
       return false;
     }
     if ((rawNumExt.isNotEmpty && numExt.isEmpty) || numExt.isEmpty) {
-      setState(() => _registerError = 'El nÃºmero exterior no puede estar vacÃ­o ni contener solo espacios');
+      setState(() => _registerError = 'El número exterior no puede estar vacío ni contener solo espacios');
       return false;
     }
     setState(() => _registerError = null);
@@ -6321,24 +6321,24 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
     final emailRegex = RegExp(r'^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$');
     if ((rawCor.isNotEmpty && correo.isEmpty) || correo.isEmpty || !emailRegex.hasMatch(correo)) {
-      setState(() => _registerError = 'El correo no puede estar vacÃ­o ni contener solo espacios (formato vÃ¡lido usuario@dominio.com)');
+      setState(() => _registerError = 'El correo no puede estar vacío ni contener solo espacios (formato válido usuario@dominio.com)');
       return false;
     }
     if (_regCorreoDuplicado) {
-      setState(() => _registerError = 'Este correo electrÃ³nico ya estÃ¡ registrado. Ingresa otro correo.');
+      setState(() => _registerError = 'Este correo electrónico ya está registrado. Ingresa otro correo.');
       return false;
     }
     final telDigits = telMovil.replaceAll(RegExp(r'\D'), '');
     if (telDigits.isNotEmpty && !RegExp(r'^[1-9]\d{9}$').hasMatch(telDigits)) {
-      setState(() => _registerError = 'El telÃ©fono mÃ³vil debe contener exactamente 10 dÃ­gitos numÃ©ricos');
+      setState(() => _registerError = 'El teléfono móvil debe contener exactamente 10 dígitos numéricos');
       return false;
     }
     if ((rawOcup.isNotEmpty && ocupacion.isEmpty) || ocupacion.isEmpty) {
-      setState(() => _registerError = 'La ocupaciÃ³n no puede estar vacÃ­a ni contener solo espacios');
+      setState(() => _registerError = 'La ocupación no puede estar vacía ni contener solo espacios');
       return false;
     }
     if ((rawEmp.isNotEmpty && empresa.isEmpty) || empresa.isEmpty) {
-      setState(() => _registerError = 'La empresa no puede estar vacÃ­a ni contener solo espacios');
+      setState(() => _registerError = 'La empresa no puede estar vacía ni contener solo espacios');
       return false;
     }
     final ingreso = double.tryParse(ingresoStr);
@@ -6347,16 +6347,16 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       return false;
     }
     if (password.isNotEmpty && password.trim().isEmpty) {
-      setState(() => _registerError = 'La contraseÃ±a no puede contener Ãºnicamente espacios en blanco');
+      setState(() => _registerError = 'La contraseña no puede contener únicamente espacios en blanco');
       return false;
     }
     final passRegex = RegExp(r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>\-_+=/~`]).{8,}$');
     if (!passRegex.hasMatch(password)) {
-      setState(() => _registerError = 'La contraseÃ±a no puede ser solo espacios y debe tener mÃ­nimo 8 caracteres (mayÃºscula, minÃºscula, nÃºmero y sÃ­mbolo)');
+      setState(() => _registerError = 'La contraseña no puede ser solo espacios y debe tener mínimo 8 caracteres (mayúscula, minúscula, número y símbolo)');
       return false;
     }
     if (password != confirm) {
-      setState(() => _registerError = 'Las contraseÃ±as ingresadas no coinciden');
+      setState(() => _registerError = 'Las contraseñas ingresadas no coinciden');
       return false;
     }
     setState(() => _registerError = null);
@@ -6494,7 +6494,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                         borderRadius: BorderRadius.circular(999),
                       ),
                       child: const Text(
-                        'APERTURA DIGITAL Â· HASANI PAY',
+                        'APERTURA DIGITAL · HASANI PAY',
                         style: TextStyle(fontSize: 10, fontWeight: FontWeight.w800, color: Color(0xFF3A2FD0), letterSpacing: 0.6),
                       ),
                     ),
@@ -6523,12 +6523,12 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
           // ================= PASO 1: DATOS PERSONALES =================
           if (_registroPaso == 1) ...[
-            _buildSectionHeader('SecciÃ³n 1: Datos personales e identificaciÃ³n'),
+            _buildSectionHeader('Sección 1: Datos personales e identificación'),
             _buildGridRow(
               _buildField(
                 label: 'Nombre *',
                 controller: _regNombreCtrl,
-                hintText: 'Ej. MarÃ­a',
+                hintText: 'Ej. María',
                 soloLetras: true,
                 maxLength: 50,
               ),
@@ -6545,7 +6545,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               _buildField(
                 label: 'Apellido paterno *',
                 controller: _regApellidoPaternoCtrl,
-                hintText: 'Ej. HernÃ¡ndez',
+                hintText: 'Ej. Hernández',
                 soloLetras: true,
                 maxLength: 50,
               ),
@@ -6576,7 +6576,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             _buildGridRow(
               _buildEstadoCivilDropdown(),
               _buildField(
-                label: 'CURP * (MayÃºsculas)',
+                label: 'CURP * (Mayúsculas)',
                 controller: _regCurpCtrl,
                 hintText: '18 caracteres oficiales',
                 soloMayusculas: true,
@@ -6586,7 +6586,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             ),
             const SizedBox(height: 12),
             _buildField(
-              label: 'RFC * (MayÃºsculas - Calculado automÃ¡ticamente desde CURP)',
+              label: 'RFC * (Mayúsculas - Calculado automáticamente desde CURP)',
               controller: _regRfcCtrl,
               hintText: '12 o 13 caracteres con homoclave',
               soloMayusculas: true,
@@ -6596,10 +6596,10 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
           // ================= PASO 2: DOMICILIO =================
           if (_registroPaso == 2) ...[
-            _buildSectionHeader('SecciÃ³n 2: Domicilio y ubicaciÃ³n'),
+            _buildSectionHeader('Sección 2: Domicilio y ubicación'),
             _buildGridRow(
               _buildField(
-                label: 'CÃ³digo postal (5 dÃ­gitos) *',
+                label: 'Código postal (5 dígitos) *',
                 controller: _regCodigoPostalCtrl,
                 hintText: 'Ej. 06600 o 37600 (autocompleta zona)',
                 keyboardType: TextInputType.number,
@@ -6611,9 +6611,9 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             const SizedBox(height: 12),
             _buildGridRow(
               _buildField(
-                label: 'Municipio o alcaldÃ­a *',
+                label: 'Municipio o alcaldía *',
                 controller: _regMunicipioCtrl,
-                hintText: 'CuauhtÃ©moc',
+                hintText: 'Cuauhtémoc',
                 maxLength: 100,
                 onChangedExtra: (mun) => _onMunicipioChanged(mun),
               ),
@@ -6622,23 +6622,23 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             const SizedBox(height: 12),
             _buildGridRow(
               _buildCalleFieldWithSuggestions(),
-              _buildField(label: 'NÃºmero exterior *', controller: _regNumeroExtCtrl, hintText: '123', maxLength: 20),
+              _buildField(label: 'Número exterior *', controller: _regNumeroExtCtrl, hintText: '123', maxLength: 20),
             ),
           ],
 
           // ================= PASO 3: CONTACTO, EMPLEO Y SEGURIDAD =================
           if (_registroPaso == 3) ...[
-            _buildSectionHeader('SecciÃ³n 3: Contacto, empleo y seguridad'),
+            _buildSectionHeader('Sección 3: Contacto, empleo y seguridad'),
             _buildGridRow(
               _buildField(
-                label: 'Correo electrÃ³nico *',
+                label: 'Correo electrónico *',
                 controller: _regCorreoCtrl,
                 hintText: 'ejemplo@correo.com',
                 keyboardType: TextInputType.emailAddress,
                 maxLength: 100,
               ),
               _buildField(
-                label: 'TelÃ©fono mÃ³vil (opcional - 10 dÃ­gitos)',
+                label: 'Teléfono móvil (opcional - 10 dígitos)',
                 controller: _regTelefonoCtrl,
                 hintText: '5512345678 (opcional)',
                 keyboardType: TextInputType.phone,
@@ -6652,22 +6652,13 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               _buildField(label: 'Empresa *', controller: _regEmpresaCtrl, hintText: 'Tech Corp S.A.', maxLength: 100),
             ),
             _buildTabuladorIngresoMensual(),
-            _buildField(
-              label: 'Ingreso mensual confirmado (MXN) *',
-              controller: _regIngresoMensualCtrl,
-              hintText: '45000.00',
-              keyboardType: const TextInputType.numberWithOptions(decimal: true),
-              esMoneda: true,
-              maxLength: 13,
-              onChangedExtra: (val) => setState(() {}),
-            ),
             const SizedBox(height: 12),
-            _buildSectionHeader('Seguridad y ContraseÃ±a'),
+            _buildSectionHeader('Seguridad y Contraseña'),
             _buildGridRow(
               _buildField(
-                label: 'ContraseÃ±a *',
+                label: 'Contraseña *',
                 controller: _regPasswordCtrl,
-                hintText: 'MÃ­nimo 8 caracteres (mayÃºs, min, nÃºm, sÃ­mb)',
+                hintText: 'Mínimo 8 caracteres (mayús, min, núm, símb)',
                 isPassword: true,
                 showPasswordToggle: true,
                 isPasswordVisible: _regShowPassword,
@@ -6675,9 +6666,9 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                 maxLength: 128,
               ),
               _buildField(
-                label: 'Confirmar contraseÃ±a *',
+                label: 'Confirmar contraseña *',
                 controller: _regConfirmPasswordCtrl,
-                hintText: 'Repite tu contraseÃ±a',
+                hintText: 'Repite tu contraseña',
                 isPassword: true,
                 showPasswordToggle: true,
                 isPasswordVisible: _regShowConfirm,
@@ -6714,7 +6705,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
           const SizedBox(height: 24),
 
-          // Botones de NavegaciÃ³n entre Pasos
+          // Botones de Navegación entre Pasos
           if (_registroPaso == 1) ...[
             LayoutBuilder(
               builder: (context, btnConstraints) {
@@ -6728,7 +6719,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                   child: const Padding(
                     padding: EdgeInsets.symmetric(vertical: 6),
                     child: Text(
-                      'Â¿Ya tienes cuenta? Inicia sesiÃ³n',
+                      '¿Ya tienes cuenta? Inicia sesión',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         color: Color(0xFF2563EB),
@@ -6876,7 +6867,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Colonia (CatÃ¡logo de la zona)',
+          'Colonia (Catálogo de la zona)',
           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF334155)),
         ),
         const SizedBox(height: 5),
@@ -6933,7 +6924,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'OcupaciÃ³n (CatÃ¡logo)',
+          'Ocupación (Catálogo)',
           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF334155)),
         ),
         const SizedBox(height: 5),
@@ -6957,9 +6948,9 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                 value: (_regOcupacion != null && _listaOcupaciones.contains(_regOcupacion)) ? _regOcupacion : null,
                 isExpanded: true,
                 decoration: InputDecoration(
-                  hintText: _listaOcupaciones.isEmpty ? 'Cargando opciones...' : 'Selecciona una ocupaciÃ³n...',
+                  hintText: _listaOcupaciones.isEmpty ? 'Cargando opciones...' : 'Selecciona una ocupación...',
                   contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  errorText: _fieldErrors['OcupaciÃ³n'],
+                  errorText: _fieldErrors['Ocupación'],
                 ),
                 items: _listaOcupaciones
                     .map((oc) => DropdownMenuItem(
@@ -6971,7 +6962,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                   setState(() {
                     _regOcupacion = val;
                     _regOcupacionCtrl.text = val ?? '';
-                    _fieldErrors.remove('OcupaciÃ³n');
+                    _fieldErrors.remove('Ocupación');
                   });
                 },
               ),
@@ -7052,12 +7043,12 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
   Widget _buildTabuladorIngresoMensual() {
     const rangos = <Map<String, String>>[
-      {'valor': '5000.00', 'label': '\ - \,500 MXN'},
-      {'valor': '11000.00', 'label': '\,501 - \,000 MXN'},
-      {'valor': '22500.00', 'label': '\,001 - \,000 MXN'},
-      {'valor': '40000.00', 'label': '\,001 - \,000 MXN'},
-      {'valor': '75000.00', 'label': '\,001 - \,000 MXN'},
-      {'valor': '150000.00', 'label': 'Más de \,000 MXN'},
+      {'valor': '5000.00', 'label': r'$0 - $7,500 MXN'},
+      {'valor': '11000.00', 'label': r'$7,501 - $15,000 MXN'},
+      {'valor': '22500.00', 'label': r'$15,001 - $30,000 MXN'},
+      {'valor': '40000.00', 'label': r'$30,001 - $50,000 MXN'},
+      {'valor': '75000.00', 'label': r'$50,001 - $100,000 MXN'},
+      {'valor': '150000.00', 'label': r'Más de $100,000 MXN'},
     ];
     final currentVal = _regIngresoMensualCtrl.text.trim();
     final selected = rangos.any((r) => r['valor'] == currentVal) ? currentVal : null;
@@ -7119,7 +7110,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
   }) {
     List<TextInputFormatter> formatters = [];
 
-    // Bloqueo estricto: no permitir iniciar con espacios ni ingresar Ãºnicamente espacios
+    // Bloqueo estricto: no permitir iniciar con espacios ni ingresar únicamente espacios
     formatters.add(TextInputFormatter.withFunction((oldVal, newVal) {
       if (newVal.text.isNotEmpty && newVal.text.trim().isEmpty) {
         return oldVal;
@@ -7135,12 +7126,12 @@ Comprobante digital verificado por Hasani Pay & SPEI.
     }));
 
     if (soloLetras) {
-      formatters.add(FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZÃ¡Ã©Ã­Ã³ÃºÃÃ‰ÃÃ“ÃšÃ±Ã‘\s]')));
+      formatters.add(FilteringTextInputFormatter.allow(RegExp(r'[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]')));
       formatters.add(TextInputFormatter.withFunction((oldVal, newVal) {
         String t = newVal.text.replaceFirst(RegExp(r'^\s+'), '');
         t = t.replaceAll(RegExp(r'\s+'), ' ');
         if (maxLength != null && t.length > maxLength) {
-          _fieldErrors[label] = 'Has superado el lÃ­mite de caracteres permitido';
+          _fieldErrors[label] = 'Has superado el límite de caracteres permitido';
           return oldVal;
         }
         return TextEditingValue(
@@ -7153,7 +7144,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       formatters.add(TextInputFormatter.withFunction((oldVal, newVal) {
         String t = newVal.text.toUpperCase();
         if (maxLength != null && t.length > maxLength) {
-          _fieldErrors[label] = 'Has superado el lÃ­mite de caracteres permitido';
+          _fieldErrors[label] = 'Has superado el límite de caracteres permitido';
           return oldVal;
         }
         return TextEditingValue(
@@ -7168,7 +7159,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
         int dotCount = '.'.allMatches(t).length;
         if (dotCount > 1) return oldVal;
         if (maxLength != null && t.length > maxLength) {
-          _fieldErrors[label] = 'Has superado el lÃ­mite de caracteres permitido';
+          _fieldErrors[label] = 'Has superado el límite de caracteres permitido';
           return oldVal;
         }
         return TextEditingValue(
@@ -7182,7 +7173,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
     } else if (maxLength != null) {
       formatters.add(TextInputFormatter.withFunction((oldVal, newVal) {
         if (newVal.text.length > maxLength) {
-          _fieldErrors[label] = 'Has superado el lÃ­mite de caracteres permitido';
+          _fieldErrors[label] = 'Has superado el límite de caracteres permitido';
           return oldVal;
         }
         return newVal;
@@ -7214,13 +7205,13 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               } else if (_fieldErrors[label] == 'Este campo no puede contener solo espacios en blanco') {
                 _fieldErrors.remove(label);
               }
-              if (maxLength != null && val.length < maxLength && _fieldErrors[label] == 'Has superado el lÃ­mite de caracteres permitido') {
+              if (maxLength != null && val.length < maxLength && _fieldErrors[label] == 'Has superado el límite de caracteres permitido') {
                 _fieldErrors.remove(label);
               }
               if (esTelefono) {
                 final digits = val.trim();
                 if (digits.isNotEmpty && digits.length != 10) {
-                  _fieldErrors[label] = 'El telÃ©fono debe tener exactamente 10 dÃ­gitos';
+                  _fieldErrors[label] = 'El teléfono debe tener exactamente 10 dígitos';
                 } else {
                   _fieldErrors.remove(label);
                 }
@@ -7236,16 +7227,16 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               }
               if (lowerLabel.contains('rfc')) {
                 final r = val.trim().toUpperCase();
-                if (r.isNotEmpty && (r.length < 12 || r.length > 13 || !RegExp(r'^[A-ZÃ‘&]{3,4}\d{6}[A-V1-9][A-Z1-9][0-9A]$').hasMatch(r))) {
+                if (r.isNotEmpty && (r.length < 12 || r.length > 13 || !RegExp(r'^[A-ZÑ&]{3,4}\d{6}[A-V1-9][A-Z1-9][0-9A]$').hasMatch(r))) {
                   _fieldErrors[label] = 'RFC debe tener 12 o 13 caracteres oficiales';
                 } else {
                   _fieldErrors.remove(label);
                 }
               }
-              if (lowerLabel.contains('postal') || lowerLabel.contains('cÃ³digo postal')) {
+              if (lowerLabel.contains('postal') || lowerLabel.contains('código postal')) {
                 final cp = val.trim();
                 if (cp.isNotEmpty && (cp.length != 5 || !RegExp(r'^\d{5}$').hasMatch(cp))) {
-                  _fieldErrors[label] = 'CÃ³digo postal debe tener exactamente 5 dÃ­gitos';
+                  _fieldErrors[label] = 'Código postal debe tener exactamente 5 dígitos';
                 } else {
                   _fieldErrors.remove(label);
                 }
@@ -7255,7 +7246,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                 _regCorreoDuplicado = false;
                 _correoDebounce?.cancel();
                 if (mail.isNotEmpty && !RegExp(r'^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$').hasMatch(mail)) {
-                  _fieldErrors[label] = 'Formato de correo no vÃ¡lido';
+                  _fieldErrors[label] = 'Formato de correo no válido';
                 } else {
                   _fieldErrors.remove(label);
                   if (mail.isNotEmpty) {
@@ -7265,12 +7256,12 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                       if (disp['correoDisponible'] == false) {
                         setState(() {
                           _regCorreoDuplicado = true;
-                          _fieldErrors[label] = 'Este correo ya estÃ¡ registrado. Ingresa otro correo.';
+                          _fieldErrors[label] = 'Este correo ya está registrado. Ingresa otro correo.';
                         });
                       } else {
                         setState(() {
                           _regCorreoDuplicado = false;
-                          if (_fieldErrors[label] == 'Este correo ya estÃ¡ registrado. Ingresa otro correo.') {
+                          if (_fieldErrors[label] == 'Este correo ya está registrado. Ingresa otro correo.') {
                             _fieldErrors.remove(label);
                           }
                         });
@@ -7281,14 +7272,14 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               }
               if (isPassword && !lowerLabel.contains('confirmar') && !lowerLabel.contains('repetir')) {
                 if (val.isNotEmpty && !RegExp(r'^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[!@#$%^&*(),.?":{}|<>\-_+=/~`]).{8,}$').hasMatch(val)) {
-                  _fieldErrors[label] = 'MÃ­nimo 8 caracteres (mayÃºscula, minÃºscula, nÃºmero y sÃ­mbolo)';
+                  _fieldErrors[label] = 'Mínimo 8 caracteres (mayúscula, minúscula, número y símbolo)';
                 } else {
                   _fieldErrors.remove(label);
                 }
               }
               if (isPassword && lowerLabel.contains('confirmar')) {
                 if (val.isNotEmpty && val != _regPasswordCtrl.text) {
-                  _fieldErrors[label] = 'Las contraseÃ±as no coinciden';
+                  _fieldErrors[label] = 'Las contraseñas no coinciden';
                 } else {
                   _fieldErrors.remove(label);
                 }
@@ -7296,7 +7287,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               if (esMoneda) {
                 final m = double.tryParse(val.trim());
                 if (val.trim().isNotEmpty && (m == null || m <= 0)) {
-                  _fieldErrors[label] = 'Ingresa un monto numÃ©rico mayor a 0';
+                  _fieldErrors[label] = 'Ingresa un monto numérico mayor a 0';
                 } else {
                   _fieldErrors.remove(label);
                 }
@@ -7312,8 +7303,8 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               if (!isSpecial && val.trim().isNotEmpty) {
                 final minLen = lowerLabel.contains('exterior') ? 1 : 2;
                 if (val.trim().length < minLen) {
-                  _fieldErrors[label] = 'MÃ­nimo $minLen ${minLen == 1 ? "carÃ¡cter" : "caracteres"} (${val.trim().length}/$minLen)';
-                } else if (soloLetras && !RegExp(r'^[a-zA-ZÃ¡Ã©Ã­Ã³ÃºÃÃ‰ÃÃ“ÃšÃ±Ã‘\s]+$').hasMatch(val.trim())) {
+                  _fieldErrors[label] = 'Mínimo $minLen ${minLen == 1 ? "carácter" : "caracteres"} (${val.trim().length}/$minLen)';
+                } else if (soloLetras && !RegExp(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$').hasMatch(val.trim())) {
                   _fieldErrors[label] = 'Solo se permiten letras';
                 } else {
                   _fieldErrors.remove(label);
@@ -7399,9 +7390,9 @@ Comprobante digital verificado por Hasani Pay & SPEI.
         DropdownButtonFormField<String>(
           value: _regSexo,
           decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
-          hint: const Text('Seleccionaâ€¦', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
+          hint: const Text('Selecciona…', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
           items: const [
-            DropdownMenuItem(value: null, child: Text('Seleccionaâ€¦')),
+            DropdownMenuItem(value: null, child: Text('Selecciona…')),
             DropdownMenuItem(value: 'FEMENINO', child: Text('Femenino')),
             DropdownMenuItem(value: 'MASCULINO', child: Text('Masculino')),
             DropdownMenuItem(value: 'OTRO', child: Text('Otro')),
@@ -7418,7 +7409,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         const Text(
-          'Estado (CatÃ¡logo oficial) *',
+          'Estado (Catálogo oficial) *',
           style: TextStyle(fontWeight: FontWeight.w600, fontSize: 13, color: Color(0xFF334155)),
         ),
         const SizedBox(height: 5),
@@ -7426,7 +7417,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
           value: current,
           isExpanded: true,
           decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
-          hint: const Text('Selecciona un estadoâ€¦', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
+          hint: const Text('Selecciona un estado…', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
           items: _estadosMexico
               .map((e) => DropdownMenuItem(value: e, child: Text(e, style: const TextStyle(fontSize: 13), overflow: TextOverflow.ellipsis)))
               .toList(),
@@ -7452,14 +7443,14 @@ Comprobante digital verificado por Hasani Pay & SPEI.
         DropdownButtonFormField<String>(
           value: _regEstadoCivil,
           decoration: const InputDecoration(contentPadding: EdgeInsets.symmetric(horizontal: 14, vertical: 12)),
-          hint: const Text('Seleccionaâ€¦', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
+          hint: const Text('Selecciona…', style: TextStyle(fontSize: 13, color: Color(0xFF94A3B8))),
           items: const [
-            DropdownMenuItem(value: null, child: Text('Seleccionaâ€¦')),
+            DropdownMenuItem(value: null, child: Text('Selecciona…')),
             DropdownMenuItem(value: 'SOLTERO', child: Text('Soltero(a)')),
             DropdownMenuItem(value: 'CASADO', child: Text('Casado(a)')),
             DropdownMenuItem(value: 'DIVORCIADO', child: Text('Divorciado(a)')),
             DropdownMenuItem(value: 'VIUDO', child: Text('Viudo(a)')),
-            DropdownMenuItem(value: 'UNION_LIBRE', child: Text('UniÃ³n libre')),
+            DropdownMenuItem(value: 'UNION_LIBRE', child: Text('Unión libre')),
           ],
           onChanged: (val) => setState(() => _regEstadoCivil = val),
         ),
@@ -7508,19 +7499,19 @@ Comprobante digital verificado por Hasani Pay & SPEI.
           ),
           const SizedBox(height: 16),
           const Text(
-            'VerificaciÃ³n de Seguridad',
+            'Verificación de Seguridad',
             style: TextStyle(fontSize: 20, fontWeight: FontWeight.w800, color: Color(0xFF0F172A)),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
           Text(
-            _challenge?.mensaje ?? 'Hemos enviado un cÃ³digo de seguridad de 6 dÃ­gitos a tu correo electrÃ³nico registrado. IngrÃ©salo para verificar tu identidad y acceder.',
+            _challenge?.mensaje ?? 'Hemos enviado un código de seguridad de 6 dígitos a tu correo electrónico registrado. Ingrésalo para verificar tu identidad y acceder.',
             style: const TextStyle(fontSize: 13, color: Color(0xFF64748B), height: 1.4),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 14),
 
-          // NotificaciÃ³n de envÃ­o a correo
+          // Notificación de envío a correo
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
@@ -7536,8 +7527,8 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                 Flexible(
                   child: Text(
                     _challenge?.correo != null
-                        ? 'CÃ³digo y PIN enviados en 2 correos a: ${_challenge!.correo}'
-                        : 'Revisa tu bandeja: te enviamos 2 correos por separado (CÃ³digo y PIN)',
+                        ? 'Código y PIN enviados en 2 correos a: ${_challenge!.correo}'
+                        : 'Revisa tu bandeja: te enviamos 2 correos por separado (Código y PIN)',
                     style: const TextStyle(fontSize: 11, fontWeight: FontWeight.w600, color: Color(0xFF334155)),
                     overflow: TextOverflow.ellipsis,
                   ),
@@ -7556,7 +7547,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
             textAlign: TextAlign.center,
             style: const TextStyle(fontSize: 26, fontWeight: FontWeight.w900, letterSpacing: 8, color: Color(0xFF0F172A)),
             decoration: InputDecoration(
-              hintText: 'â€¢â€¢â€¢â€¢â€¢â€¢',
+              hintText: '••••••',
               counterText: '',
               filled: true,
               fillColor: const Color(0xFFF8FAFC),
@@ -7618,7 +7609,7 @@ Comprobante digital verificado por Hasani Pay & SPEI.
           TextButton.icon(
             onPressed: () => setState(() => _challenge = null),
             icon: const Icon(Icons.arrow_back_rounded, size: 16, color: Color(0xFF64748B)),
-            label: const Text('Volver al inicio de sesiÃ³n', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
+            label: const Text('Volver al inicio de sesión', style: TextStyle(color: Color(0xFF64748B), fontWeight: FontWeight.w600)),
           ),
         ],
       ),

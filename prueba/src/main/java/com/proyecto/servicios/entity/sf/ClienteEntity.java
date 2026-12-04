@@ -52,7 +52,7 @@ public class ClienteEntity implements Serializable {
 
     @Column(name = "nacionalidad", nullable = false, length = 50)
     @Builder.Default
-    private String nacionalidad = "Mexicana";
+    private String nacionalidad = "MEXICANA";
 
     @Column(name = "estado_civil", nullable = false, length = 30)
     private String estadoCivil;
