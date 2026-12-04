@@ -2671,14 +2671,19 @@ Comprobante digital verificado por Hasani Pay & SPEI.
               stops: [0.0, 0.35, 0.75, 1.0],
             ),
           ),
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 32),
-              child: _isRegistering
-                  ? _buildRegisterForm()
-                  : (_isRecoveringPassword
-                      ? _buildForgotPasswordForm()
-                      : (_challenge == null ? _buildLoginForm() : _buildTwoFactorForm())),
+          child: SafeArea(
+            child: Center(
+              child: SingleChildScrollView(
+                padding: EdgeInsets.symmetric(
+                  horizontal: MediaQuery.of(context).size.width < 600 ? 12 : 16,
+                  vertical: MediaQuery.of(context).size.width < 600 ? 16 : 32,
+                ),
+                child: _isRegistering
+                    ? _buildRegisterForm()
+                    : (_isRecoveringPassword
+                        ? _buildForgotPasswordForm()
+                        : (_challenge == null ? _buildLoginForm() : _buildTwoFactorForm())),
+              ),
             ),
           ),
         ),
@@ -6451,9 +6456,11 @@ Comprobante digital verificado por Hasani Pay & SPEI.
   }
 
   Widget _buildRegisterForm() {
+    final isMobile = MediaQuery.of(context).size.width < 600;
     return Container(
       constraints: const BoxConstraints(maxWidth: 680),
-      padding: const EdgeInsets.all(28),
+      width: double.infinity,
+      padding: EdgeInsets.all(isMobile ? 16 : 28),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(16),
@@ -6702,27 +6709,30 @@ Comprobante digital verificado por Hasani Pay & SPEI.
 
           // Botones de Navegación entre Pasos
           if (_registroPaso == 1) ...[
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                InkWell(
+            LayoutBuilder(
+              builder: (context, btnConstraints) {
+                final loginLink = InkWell(
                   onTap: () {
                     setState(() {
                       _isRegistering = false;
                       _registerError = null;
                     });
                   },
-                  child: const Text(
-                    '¿Ya tienes cuenta? Inicia sesión',
-                    style: TextStyle(
-                      color: Color(0xFF2563EB),
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      decoration: TextDecoration.underline,
+                  child: const Padding(
+                    padding: EdgeInsets.symmetric(vertical: 6),
+                    child: Text(
+                      '¿Ya tienes cuenta? Inicia sesión',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Color(0xFF2563EB),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        decoration: TextDecoration.underline,
+                      ),
                     ),
                   ),
-                ),
-                ElevatedButton(
+                );
+                final nextBtn = ElevatedButton(
                   onPressed: _registerLoading
                       ? null
                       : () async {
@@ -6745,12 +6755,30 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                           setState(() => _registroPaso = 2);
                         },
                   style: ElevatedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                   ),
                   child: const Text('Siguiente: Domicilio', style: TextStyle(fontSize: 14, fontWeight: FontWeight.bold)),
-                ),
-              ],
+                );
+                if (btnConstraints.maxWidth < 460) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      nextBtn,
+                      const SizedBox(height: 10),
+                      Center(child: loginLink),
+                    ],
+                  );
+                }
+                return Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  children: [
+                    Flexible(child: loginLink),
+                    const SizedBox(width: 12),
+                    nextBtn,
+                  ],
+                );
+              },
             ),
           ] else if (_registroPaso == 2) ...[
             Row(
@@ -7588,6 +7616,41 @@ Comprobante digital verificado por Hasani Pay & SPEI.
                 } else {
                   _fieldErrors.remove(label);
                 }
+              }
+              if (isPassword && lowerLabel.contains('confirmar')) {
+                if (val.isNotEmpty && val != _regPasswordCtrl.text) {
+                  _fieldErrors[label] = 'Las contraseñas no coinciden';
+                } else {
+                  _fieldErrors.remove(label);
+                }
+              }
+              if (esMoneda) {
+                final m = double.tryParse(val.trim());
+                if (val.trim().isNotEmpty && (m == null || m <= 0)) {
+                  _fieldErrors[label] = 'Ingresa un monto numérico mayor a 0';
+                } else {
+                  _fieldErrors.remove(label);
+                }
+              }
+              final isSpecial = esTelefono ||
+                  esMoneda ||
+                  isPassword ||
+                  lowerLabel.contains('curp') ||
+                  lowerLabel.contains('rfc') ||
+                  lowerLabel.contains('postal') ||
+                  lowerLabel.contains('correo') ||
+                  lowerLabel.contains('nacimiento');
+              if (!isSpecial && val.trim().isNotEmpty) {
+                final minLen = lowerLabel.contains('exterior') ? 1 : 2;
+                if (val.trim().length < minLen) {
+                  _fieldErrors[label] = 'Mínimo $minLen ${minLen == 1 ? "carácter" : "caracteres"} (${val.trim().length}/$minLen)';
+                } else if (soloLetras && !RegExp(r'^[a-zA-ZáéíóúÁÉÍÓÚñÑ\s]+$').hasMatch(val.trim())) {
+                  _fieldErrors[label] = 'Solo se permiten letras';
+                } else {
+                  _fieldErrors.remove(label);
+                }
+              } else if (!isSpecial && val.trim().isEmpty) {
+                _fieldErrors.remove(label);
               }
             });
             if (onChangedExtra != null) onChangedExtra(val);

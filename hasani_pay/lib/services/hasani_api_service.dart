@@ -3,7 +3,7 @@ import 'package:dio/dio.dart';
 import '../models/pago_model.dart';
 
 class HasaniApiService {
-  static const String baseUrl = 'https://valeriaprueba.onrender.com';
+  static const String baseUrl = 'https://valedelete-production.up.railway.app';
   static const String fallbackUrl = 'http://localhost:8088';
   static String get currentBaseUrl => _dio.options.baseUrl;
   static final Dio _dio = Dio(BaseOptions(

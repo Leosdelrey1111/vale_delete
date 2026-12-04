@@ -252,6 +252,63 @@ export function RegisterPage() {
     }));
   };
 
+  function validateRegFieldLive(id: keyof FormState, val: string): string | null {
+    const t = val.trim();
+    if (!t) return null;
+    switch (id) {
+      case 'nombre':
+      case 'apellidoPaterno':
+      case 'apellidoMaterno':
+        if (t.length < 2) return `Mínimo 2 letras (${t.length}/2)`;
+        if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(t)) return 'Solo se permiten letras';
+        return null;
+      case 'segundoNombre':
+        if (!/^[A-Za-zÁÉÍÓÚáéíóúÑñ\s]+$/.test(t)) return 'Solo se permiten letras';
+        return null;
+      case 'curp':
+        if (t.length !== 18 || !/^[A-Z]{4}\d{6}[HM][A-Z]{5}[A-Z0-9]\d$/.test(t)) {
+          return `CURP: 18 caracteres oficiales (${t.length}/18)`;
+        }
+        return null;
+      case 'rfc':
+        if (t.length < 12 || t.length > 13 || !/^[A-ZÑ&]{3,4}\d{6}[A-V1-9][A-Z1-9][0-9A]$/.test(t)) {
+          return `RFC: 12 o 13 caracteres (${t.length}/13)`;
+        }
+        return null;
+      case 'codigoPostal':
+        if (!/^\d{5}$/.test(t)) return `Código postal: 5 dígitos (${t.length}/5)`;
+        return null;
+      case 'calle':
+      case 'colonia':
+      case 'municipio':
+      case 'estado':
+      case 'empresa':
+        if (t.length < 2) return `Mínimo 2 caracteres (${t.length}/2)`;
+        return null;
+      case 'numeroExterior':
+        if (t.length < 1) return 'Obligatorio';
+        return null;
+      case 'correo':
+        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(t)) return 'Formato de correo inválido';
+        return null;
+      case 'telefonoMovil':
+        if (!/^\d{10}$/.test(t)) return `Teléfono móvil: 10 dígitos (${t.length}/10)`;
+        return null;
+      case 'ingresoMensual': {
+        const n = Number(t);
+        if (Number.isNaN(n) || n <= 0) return 'Ingresa un monto mayor a 0';
+        return null;
+      }
+      case 'password':
+        if (!/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&._#-])[A-Za-z\d@$!%*?&._#-]{8,72}$/.test(val)) {
+          return `Mínimo 8 caracteres (mayús, minús, número y símbolo) (${val.length}/8)`;
+        }
+        return null;
+      default:
+        return null;
+    }
+  }
+
   const handleTextChange = (id: keyof FormState, maxLen?: number, soloLetras = false, esMoneda = false, esTelefono = false) => (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -309,10 +366,11 @@ export function RegisterPage() {
       val = val.slice(0, maxLen);
       setFieldWarnings((prev) => ({ ...prev, [id]: 'Has superado el límite de caracteres permitido' }));
     } else {
+      const liveErr = validateRegFieldLive(id, val);
       setFieldWarnings((prev) => {
-        if (!prev[id]) return prev;
         const next = { ...prev };
-        delete next[id];
+        if (liveErr) next[id] = liveErr;
+        else delete next[id];
         return next;
       });
     }
@@ -321,7 +379,17 @@ export function RegisterPage() {
   };
 
   const handleBlur = (id: keyof FormState) => () => {
-    setForm((f) => ({ ...f, [id]: f[id].trim() }));
+    setForm((f) => {
+      const trimmed = f[id].trim();
+      const liveErr = validateRegFieldLive(id, trimmed);
+      setFieldWarnings((prev) => {
+        const next = { ...prev };
+        if (liveErr) next[id] = liveErr;
+        else delete next[id];
+        return next;
+      });
+      return { ...f, [id]: trimmed };
+    });
   };
 
   function text(

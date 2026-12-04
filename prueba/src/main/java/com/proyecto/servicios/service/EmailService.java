@@ -14,10 +14,17 @@ import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
+import java.time.Duration;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.LinkedHashSet;
 import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONObject;
 
 /**
  * Servicio de mensajería y notificaciones transaccionales vía Gmail SMTP.
@@ -33,6 +40,19 @@ public class EmailService {
 
     @Value("${app.mail.from:}")
     private String from;
+
+    @Value("${brevo.api-key:}")
+    private String brevoApiKey;
+
+    @Value("${brevo.sender.email:}")
+    private String brevoSenderEmail;
+
+    @Value("${brevo.sender.name:Hasani Pay}")
+    private String brevoSenderName;
+
+    private final HttpClient brevoHttpClient = HttpClient.newBuilder()
+            .connectTimeout(Duration.ofSeconds(10))
+            .build();
 
     @Autowired
     public EmailService(@Autowired(required = false) JavaMailSender mailSender) {
@@ -772,8 +792,14 @@ public class EmailService {
     }
 
     private void enviar(String destinatario, String asunto, String cuerpo, String html) {
-        if (mailSender == null || StringUtils.isBlank(from)) {
-            log.error("Correo no configurado: defina MAIL_USERNAME y MAIL_PASSWORD");
+        boolean hasBrevo = StringUtils.isNotBlank(brevoApiKey);
+        String senderEmail = StringUtils.firstNonBlank(brevoSenderEmail, from);
+        if (!hasBrevo && (mailSender == null || StringUtils.isBlank(from))) {
+            log.error("Correo no configurado: defina BREVO_API_KEY o MAIL_USERNAME/MAIL_PASSWORD");
+            throw new ServicioCorreoException();
+        }
+        if (hasBrevo && StringUtils.isBlank(senderEmail)) {
+            log.error("Brevo configurado sin remitente: defina BREVO_SENDER_EMAIL");
             throw new ServicioCorreoException();
         }
 
@@ -790,6 +816,18 @@ public class EmailService {
         }
 
         for (String destino : destinos) {
+            if (hasBrevo) {
+                try {
+                    enviarViaBrevo(senderEmail.trim(), destino, asunto, cuerpo, html);
+                    log.info(">>> CORREO ENVIADO EXITOSAMENTE VIA BREVO A {} | Asunto: {} <<<", destino, asunto);
+                    continue;
+                } catch (Exception ex) {
+                    log.error("Fallo envio via Brevo a {}: {}", destino, ex.getMessage());
+                    if (mailSender == null || StringUtils.isBlank(from)) {
+                        throw new ServicioCorreoException();
+                    }
+                }
+            }
             try {
                 MimeMessage mimeMessage = mailSender.createMimeMessage();
                 MimeMessageHelper helper = new MimeMessageHelper(mimeMessage, true, "UTF-8");
@@ -817,6 +855,35 @@ public class EmailService {
                 log.error("Error al preparar correo para {}: {}", destino, e.getMessage(), e);
                 throw new ServicioCorreoException();
             }
+        }
+    }
+
+    private void enviarViaBrevo(String senderEmail, String destino, String asunto, String cuerpo, String html) throws Exception {
+        JSONObject payload = new JSONObject();
+        payload.put("sender", new JSONObject()
+                .put("name", StringUtils.defaultIfBlank(brevoSenderName, "Hasani Pay"))
+                .put("email", senderEmail));
+        payload.put("to", new JSONArray().put(new JSONObject().put("email", destino)));
+        payload.put("subject", asunto);
+        if (StringUtils.isNotBlank(html)) {
+            payload.put("htmlContent", html);
+        }
+        if (StringUtils.isNotBlank(cuerpo)) {
+            payload.put("textContent", cuerpo);
+        }
+
+        HttpRequest request = HttpRequest.newBuilder()
+                .uri(URI.create("https://api.brevo.com/v3/smtp/email"))
+                .timeout(Duration.ofSeconds(12))
+                .header("api-key", brevoApiKey.trim())
+                .header("Content-Type", "application/json")
+                .header("Accept", "application/json")
+                .POST(HttpRequest.BodyPublishers.ofString(payload.toString()))
+                .build();
+
+        HttpResponse<String> response = brevoHttpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        if (response.statusCode() < 200 || response.statusCode() >= 300) {
+            throw new IllegalStateException("Brevo HTTP " + response.statusCode() + ": " + response.body());
         }
     }
 
